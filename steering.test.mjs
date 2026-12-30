@@ -39,3 +39,21 @@ for(const grass of [true,false]){
  for(let i=0;i<120;i++) v=pedalSpeed(v,{},grass,80,1/60)
  assert.equal(Math.abs(v),0)
 }
+import {frontOff,crossLine} from './steering.mjs'
+const straight=d=>({x:-d,z:0,h:0})
+for(const sign of [-1,1]){
+  const car={x:0,z:9.3*sign,h:0,d:0}
+  assert.equal(frontOff(car,straight),false)
+  car.z=9.4*sign
+  assert.equal(frontOff(car,straight),true)
+  car.z=8*sign;car.h=sign*Math.PI/2
+  assert.equal(frontOff(car,straight),true)
+  car.h*=-1
+  assert.equal(frontOff(car,straight),false)
+}
+const laps=[]
+crossLine(laps,99,101,100,11,2)
+crossLine(laps,99,101,100,13,2)
+crossLine(laps,199,201,100,25,2)
+crossLine(laps,299,301,100,37,2)
+assert.deepEqual(laps.map(l=>l.duration),[10,14,12])

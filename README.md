@@ -16,10 +16,14 @@ Juego independiente. Trazados aproximados a partir de [f1-circuits de Tomislav B
 
 La cámara superior del cockpit está activa por defecto. Puedes cambiar de cámara y recalibrar la dirección en Pausa.
 
-## Prueba local de elevación
+## Elevaciones
 
 En Montmeló elige **Con desnivel** o **Plano** antes de la salida. Los récords se guardan por separado. El perfil usa 931 muestras del [MDT05 del IGN de España](https://www.idee.es/web/idee/segun-tema-inspire), transformadas y suavizadas con dos pasadas de media móvil circular de nueve puntos. Es una aproximación del terreno sin peraltes. El modelo visual del entorno se genera a partir del eje del circuito. Ejecuta `node elevation.test.mjs` para comprobar el cierre de la vuelta y las pendientes.
 
 ### Más circuitos con desnivel
 
-Los 24 trazados marcados con una montaña permiten comparar el perfil estimado y la variante plana. El perfil de Madrid procede del MDT05 del IGN de España y no representa necesariamente las obras recientes. Los otros 22 perfiles nuevos proceden de [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) en formato Terrarium, nivel 13. [Fuentes y atribuciones de los datos de elevación](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), incluidos USGS y NASA SRTM. Las alturas se muestrearon aproximadamente cada 10 m, se suavizaron con medias móviles circulares y se guardaron cada 20 m en decímetros relativos a meta. El juego interpola las muestras de forma cúbica y conserva una separación adicional en el puente de Suzuka. No se descargan mapas durante la partida.
+Los 44 trazados permiten comparar el perfil estimado y la variante plana. El perfil de Madrid procede del MDT05 del IGN de España y no representa necesariamente las obras recientes. Otros 37 perfiles proceden de [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) en formato Terrarium, nivel 13. [Fuentes y atribuciones de los datos de elevación](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), incluidos USGS y NASA SRTM. En las zonas urbanas se aplican filtros adicionales de mediana o percentil bajo para reducir el efecto de edificios y puentes. Las alturas se muestrearon aproximadamente cada 10 m, se suavizaron con medias móviles circulares y se guardaron cada 20 m en decímetros relativos a meta. El juego interpola las muestras de forma cúbica y conserva una separación adicional en el puente de Suzuka. No se descargan mapas durante la partida.
+
+Mónaco tiene un perfil de diseño propio. Usa referencias de la [altimetría del recorrido](https://www.plotaroute.com/mobile/routeprofile/2999640?init=stats) y una interpolación suave por sectores para pasar bajo el hotel. El trazado se ha rotado para alinear la salida con el bulevar Albert I. Las cuatro pistas originales tienen perfiles ficticios. Todas las elevaciones son aproximaciones para el juego.
+
+El límite de pista para la penalización es la línea blanca. Se comprueba el centro de contacto de cada rueda delantera. Solo se aplica resistencia fuera de pista cuando ambas quedan fuera. Al pasar por meta se muestra el parcial durante seis segundos. Los tres tiempos aparecen juntos al final.

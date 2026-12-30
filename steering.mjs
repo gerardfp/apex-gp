@@ -62,3 +62,21 @@ export function pedalSpeed(v, keys, grass, max, dt) {
   }
   return Math.sign(v)*Math.max(0,Math.abs(v)-(grass?24:7)*dt)
 }
+
+// Front tyre centres in car-local metres, matching car() in game.js.
+// Project each independently so the outside tyre can cross the edge first.
+export function frontOff(car,at){
+  const c=Math.cos(car.h),s=Math.sin(car.h)
+  for(const z of [-.87,.87]){
+    const tyre={x:car.x-1.59*c+z*s,z:car.z+1.59*s+z*c,d:car.d}
+    locate(tyre,at)
+    if(Math.abs(tyre.l)<=8.5) return false
+  }
+  return true
+}
+export function crossLine(laps,before,after,length,time,dt){
+  const line=(laps.length+1)*length
+  if(before>=line || after<line || laps.length>=3)return
+  const crossing=time-dt*(after-line)/(after-before)
+  laps.push({end:crossing,duration:crossing-(laps.at(-1)?.end??0)})
+}

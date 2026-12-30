@@ -1,11 +1,19 @@
+import {monacoHeight} from "./monaco.mjs"
 import {profiles} from "./profiles.mjs"
 import {elevation} from "./montmelo.mjs"
 import {circuits} from "./circuits.mjs"
 
 const samples = i => profiles[circuits[i-5]?.id]
-export const hasRelief = i => i===4 || !!samples(i)
+export const hasRelief = i => (i>=0 && i<4) || i===4 || i===6 || !!samples(i)
 
 export function height(i,fraction) {
+  if(i<4){
+    // Original profiles: coastal rollers, dunes, alpine climb and Sierra crests.
+    const a=2*Math.PI*fraction
+    const [rise,roll,frequency]=[[4,1,3],[8,2,4],[25,4,2],[16,3,4]][i]
+    return rise*(1-Math.cos(a))+roll*(1-Math.cos(a*frequency))
+  }
+  if(i===6)return monacoHeight(fraction)
   if(i===4) return elevation(fraction)
   const data=samples(i)
   if(!data) return 0

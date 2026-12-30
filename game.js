@@ -1,7 +1,8 @@
+import {monacoScenery,monacoSigns} from "./monaco.mjs"
 import {height,hasRelief,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
-import { readWheel, drive, locate, pedalSpeed } from "./steering.mjs"
+import { readWheel, drive, locate, pedalSpeed, frontOff, crossLine } from "./steering.mjs"
 import * as T from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 const $ = (s) => document.querySelector(s),
@@ -380,6 +381,7 @@ window.addEventListener("pointerup", () => (drag = null))
 function dispose(obj) {
   obj.traverse((m) => {
     m.geometry?.dispose()
+    m.material?.map?.dispose()
     m.material?.dispose()
   })
   scene.remove(obj)
@@ -447,16 +449,16 @@ function modes() {
   }
 }
 function fmt(t) {
-  return t
-    ? Math.floor(t / 60) + ":" + (t % 60).toFixed(2).padStart(5, "0")
-    : "--:--"
+  if(t==null)return "--:--"
+  const cs=Math.round(t*100)
+  return Math.floor(cs/6000)+":"+String(Math.floor(cs/100)%60).padStart(2,"0")+"."+String(cs%100).padStart(2,"0")
 }
 function recordKey(i){return cfg.level+"-"+i+(hasRelief(i) && cfg.hills?"-hills":"")}
 function hilly(){return hasRelief(track) && cfg.hills}
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   $("#back").onclick = season?modes:chooseTrack
   if(hasRelief(i)){
     $("#start").insertAdjacentHTML("beforebegin",'<div class="row"><button id="hills">Con desnivel</button><button id="flat">Plano</button></div>')
@@ -553,6 +555,7 @@ function createMap() {
   mapDots=Array.from(map.querySelectorAll("circle")).reverse()
 }
 function circuit() {
+  const monaco=track===6
   const theme = track >= 3 ? 2 : track
   let curve = new T.CatmullRomCurve3(
     layouts[track].map(([x, z]) => new T.Vector3(x, 0, z)),
@@ -574,8 +577,10 @@ function circuit() {
   }
   let { add, box, finish } = builder(),
     n = Math.ceil(length / 5),
-    ground = [0x37b590, 0xf29855, 0x68bb52][theme]
-  if(hilly()){
+    ground = monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
+  if(monaco){
+    monacoScenery({box,add,at,point,path,length})
+  }else if(hilly()){
     const {ys,step,left,top,cols,rows}=terrainGrid(path)
     const terrain=new T.PlaneGeometry(cols*step,rows*step,cols,rows)
     terrain.rotateX(-PI/2).translate(left+cols*step/2,0,top+rows*step/2)
@@ -617,10 +622,13 @@ function circuit() {
       add(g, c, 0, y, 0)
     }
     // Adjoining bands share vertices at their edges. No grass below the tarmac.
-    if(hilly()){
+    if(hilly()||monaco){
       strip(-15,-9.45,ground)
       strip(9.45,15,ground)
-      if(tracks[track]==="Suzuka" && i/n>.66 && Math.hypot(a.x-610,a.z+633)<85){
+      if(monaco){
+        strip(-15,-15,0x897d72,0,58,0)
+        strip(15,15,0x897d72,0,0,58)
+      } else if(tracks[track]==="Suzuka" && i/n>.66 && Math.hypot(a.x-610,a.z+633)<85){
         // Keep the crossing open below the deck, including its underside.
         strip(15,-15,0x35384a,-.55)
         strip(-15,-15,0x35384a,0,.55,0)
@@ -630,7 +638,7 @@ function circuit() {
         strip(15,25,ground,0,0,12)
       }
     }
-    const asphalt=0x414458, dash=i%3===0?0xababbb:asphalt
+    const asphalt=monaco&&i*length/n>1540&&i*length/n<1900?0x252739:0x414458, dash=i%3===0?0xababbb:asphalt
     strip(-3.93,3.93,asphalt)
     for (let s of [-1, 1]) {
       function band(inner,outer,color){
@@ -645,8 +653,13 @@ function circuit() {
       if(track>=5 && path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<121 && Math.abs(q.y-p.y)<4)) continue
       const end=point(b,s*13), dx=end.x-p.x, dz=end.z-p.z, dy=end.y-p.y
       box((p.x+end.x)/2,(p.y+end.y)/2+.39,(p.z+end.z)/2,
-          Math.hypot(dx,dy,dz)+.12,1.08,.45,i%6<3?white:0x263457,
+          Math.hypot(dx,dy,dz)+.12,1.08,.45,i%6<3?white:monaco?0xd9203a:0x263457,
           Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dz,dx))
+      if(monaco){
+        if(i%2===0)box(p.x,p.y+2.35,p.z,.15,3,.15,0x3c4656)
+        for(const y of [1.35,3.8])box((p.x+end.x)/2,(p.y+end.y)/2+y,(p.z+end.z)/2,Math.hypot(dx,dy,dz)+.12,.08,.08,0x555f70,Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dz,dx))
+        continue
+      }
       if(tracks[track]==="Suzuka" && i/n>.66 && Math.hypot(a.x-610,a.z+633)<150)continue
       const ahead = diff(at((length * i) / n + 18).h - a.h)
       if (i % 2 === 0 && ahead * s > 0.21) {
@@ -682,7 +695,7 @@ function circuit() {
               new T.ConeGeometry(1, 5, 4),
               k % 2 ? 0x008361 : 0x00ac72,
               p.x + 1.9 * cos((k * PI) / 3),
-              h,
+              p.y+h,
               p.z - 1.9 * sin((k * PI) / 3),
               -1.75,
               (k * PI) / 3,
@@ -697,7 +710,7 @@ function circuit() {
           )
       }
     }
-    if (i % 16 === 0) {
+    if (!monaco && i % 16 === 0) {
       let p = point(a, -70),
         h = 25 + 24 * sin(i)
       if (path.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 48)) continue
@@ -726,6 +739,7 @@ function circuit() {
   for (let j = -9; j <= 9; j++)
     box(0, 8, j, 1.04, 1, 1, j % 2 ? white : 0xffba24)
   world = finish()
+  if(monaco)monacoSigns(world,at)
   scene.add(world)
   scene.fog = new T.Fog([0xffcec1, 0xffdb94, 0xbcecff][theme], 55, 265)
   document.body.style.background =
@@ -810,6 +824,7 @@ async function start() {
     scene.add(m)
     return { id: i + 1, d: -5 - i * 4, l: i % 2 ? 2.6 : -2.6, speed: 0, m }
   })
+  me.laps=[]
   time = 0
   count = 3
   last = performance.now()
@@ -863,7 +878,7 @@ function update(dt) {
   const boosting = keys.boost && me.k > 0 && !keys.brake && me.speed>=0
   me.k = clamp(me.k + dt * (boosting ? -27 : keys.brake && me.speed>0 ? 13 : 1.6), 0, 100)
   const max = 78 + cfg.setup * 5 + (boosting ? 22 : 0)
-  me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},Math.abs(me.l)>8.5,max,dt)
+  me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},frontOff(me,at),max,dt)
   if(hilly() && me.speed!==0){
     const gravity=9.81*gradeAt(me.d)*cos(me.h-at(me.d).h)
     me.speed=Math.sign(me.speed)*Math.max(0,Math.abs(me.speed)-Math.sign(me.speed)*gravity*dt)
@@ -876,6 +891,7 @@ function update(dt) {
     // Reject only the step into the wall. The opposite pedal remains available.
     Object.assign(me,{x,z,h,l,d,speed:0,blocked:true})
   } else if(me.speed!==0) me.blocked=false
+  crossLine(me.laps,d,me.d,length,time,dt)
   for (let r of rivals) {
     let curve = 0
     for (let dist = 0; dist < 95; dist += 18) {
@@ -944,9 +960,12 @@ function frame(now) {
   cam.position.set(me.x + 9 * cos(me.h), 4.2+at(me.d-9).y, me.z - 9 * sin(me.h))
   cam.lookAt(me.x - 10 * cos(me.h), 0.53+at(me.d+10).y, me.z + 10 * sin(me.h))
   }
-  $("#recover").hidden = !me.blocked && Math.abs(me.l)<=8.5
-  $("#lap").textContent=clamp(1+Math.floor(me.d/length),1,3)+"/3"
-  $("#timer").textContent=fmt(time||0.001)
+  $("#recover").hidden = !frontOff(me,at)
+  $("#lap").textContent=Math.min(3,me.laps.length+1)+"/3"
+  const previous=me.laps.at(-1)
+  $("#timer").textContent=fmt(time-(previous?.end??0))
+  $("#split").hidden=!previous || time-previous.end>6
+  if(previous) $("#split").textContent="V"+me.laps.length+" · "+fmt(previous.duration)
   $("#rank").textContent=(1+rivals.filter(r=>r.d>me.d).length)+"º"
   $("#speed").textContent=(me.speed<0?"R ":"")+Math.round(Math.abs(me.speed)*3.6)
   msg.textContent=count>0?Math.ceil(count):time<.8?"¡YA!":""
@@ -1004,12 +1023,13 @@ document.onvisibilitychange = () => {
 }
 function finishRace() {
   stop()
+  time=me.laps.at(-1).end
   let order = [me, ...rivals].sort((a, b) => b.d - a.d),
     rank = order.indexOf(me) + 1,
     key = recordKey(track)
   cfg.best[key] = Math.min(cfg.best[key] || Infinity, time)
   let title = rank + "º puesto",
-    body = tracks[track] + " · " + fmt(time)
+    body = tracks[track] + " · " + fmt(time)+'<div class="splits">'+me.laps.map((l,i)=>'<span>V'+(i+1)+' <em>'+fmt(l.duration)+'</em></span>').join("")+"</div>"
   if (season) {
     let s = (cfg.seasons[cfg.level] ??= {
       round: 0, calendar,

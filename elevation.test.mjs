@@ -38,5 +38,5 @@ for(const [i,coords] of layouts.entries()){
   }
   checked++
 }
-assert.equal(checked,24)
+assert.equal(checked,44)
 console.log(checked,"elevation profiles passed")
