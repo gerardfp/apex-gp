@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "playwright": "^1.66.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build": "esbuild game.js --bundle --minify --outfile=app.js && node standalone.cjs",
+    "start": "node server.cjs"
+  }
+}

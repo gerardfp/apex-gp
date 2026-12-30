@@ -1,0 +1,54 @@
+const { chromium } = require("playwright")
+const assert = require("node:assert")
+;(async () => {
+  const browser = await chromium.launch({
+    args: ["--enable-unsafe-swiftshader"],
+  })
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
+      hasTouch: true,
+    })
+    page.setDefaultTimeout(5000)
+    const errors = []
+    page.on("pageerror", (e) => errors.push(e))
+    await page.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window)
+      let clock = performance.now()
+      window.requestAnimationFrame = (fn) =>
+        raf((t) => fn((clock = Math.max(t, clock + 150))))
+      WebGL2RenderingContext.prototype.drawArrays = () => {}
+      WebGL2RenderingContext.prototype.drawElements = () => {}
+    })
+    await page.goto("http://localhost:8080")
+    const tap = async (...selectors) => {
+      for (const selector of selectors) await page.tap(selector)
+    }
+    await tap(
+      '[data-color="3"]',
+      "#next",
+      "#quick",
+      "#t4",
+      "#start",
+      "#pause",
+      "#resume",
+    )
+    assert.equal(await page.locator("#tools,#profile,#raceFull").count(),0)
+    assert.equal(await page.locator("#map circle").count(),6)
+    assert.ok(await page.locator("#map circle").last().getAttribute("cx"))
+    assert.equal(await page.innerText("#lap"),"1/3")
+    await page.keyboard.down("ArrowUp")
+    await page.waitForSelector("#recover", {timeout: 20000})
+    await page.keyboard.up("ArrowUp")
+    await page.touchscreen.tap(755,350)
+    assert.equal(await page.isHidden("#recover"), true)
+    await page.reload()
+    await page.waitForSelector('[data-color="3"].on')
+    await page.setViewportSize({width:600,height:960})
+    await page.waitForSelector("#rotate")
+    assert.deepEqual(errors, [])
+    console.log("OK")
+  } finally {
+    await browser.close()
+  }
+})()

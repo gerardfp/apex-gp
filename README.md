@@ -1,0 +1,15 @@
+# Apex GP
+
+[Jugar en GitHub Pages](https://gerardfp.github.io/apex-gp/)
+
+Carreras low poly en WebGL para tablet. Sujeta el dispositivo en horizontal y gira como un volante. Pulsa el freno en parado para retroceder. En ordenador usa las flechas y la barra espaciadora para activar el KERS. El progreso se guarda en el navegador.
+
+## Desarrollo
+
+Con Node.js 22, ejecuta `npm ci`, `npm run build` y `npm start`. Abre http://localhost:8080. Para usar los sensores desde otro dispositivo, utiliza HTTPS.
+
+Pruebas con `node steering.test.mjs`, `node lap.test.mjs` y, con el servidor activo y Chromium de Playwright instalado, `node smoke.cjs`. GitHub Pages sirve los archivos compilados desde la raíz de main.
+
+## Créditos
+
+Juego independiente. Trazados aproximados a partir de [f1-circuits de Tomislav Bacinger](https://github.com/bacinger/f1-circuits) bajo licencia MIT. Gráficos con Three.js y fuentes Barlow y Barlow Condensed. Se incluyen sus licencias.

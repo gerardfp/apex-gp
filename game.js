@@ -1,0 +1,982 @@
+import {circuits} from "./circuits.mjs"
+import { layouts } from "./tracks.mjs"
+import { readWheel, drive, locate, pedalSpeed } from "./steering.mjs"
+import * as T from "three"
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
+const $ = (s) => document.querySelector(s),
+  sky = $("#sky"),
+  panel = $("aside"),
+  dlg = $("dialog"),
+  play = $("section"),
+
+  msg = $("center")
+const colors = [
+    "#ff2537",
+    "#ff891d",
+    "#ffe125",
+    "#00e6af",
+    "#2483ff",
+    "#ac59ff",
+    "#ffffff",
+  ],
+  levels = ["Fácil", "Intermedio", "Profesional"],
+  tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name)],
+  names = ["Tú", "Sol", "Max", "Ada", "Kai", "Leo"]
+let cfg = {
+  color: 0,
+  setup: 1,
+  level: 0,
+  sound: true,
+  sens: 2,
+  seasons: {},
+  best: {},
+}
+try {
+  Object.assign(cfg, JSON.parse(localStorage.apex1 || "{}"))
+} catch {}
+function save() {
+  try {
+    localStorage.apex1 = JSON.stringify(cfg)
+  } catch {
+    $("footer").textContent = "Almacenamiento no disponible"
+  }
+}
+const { sin, cos, PI } = Math,
+  clamp = (x, a, b) => Math.max(a, Math.min(x, b))
+function palm(x, y, s) {
+  let leaves = ""
+  for (let j = 0; j < 10; j++)
+    leaves +=
+      '<path transform="rotate(' +
+      (-92 + j * 21) +
+      ')" d="M0 0 Q38 -50 102 2 L66 -8 57 -19 61 -7 33 -10 26 -18 28 -8Z"/>'
+  return (
+    '<g fill="#282047" transform="translate(' +
+    x +
+    " " +
+    y +
+    ") scale(" +
+    s +
+    ')"><path d="M-11 0 Q18 -112 0 -208 Q35 -110 9 0Z"/><g transform="translate(0 -201)">' +
+    leaves +
+    "</g></g>"
+  )
+}
+sky.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 1440 900" preserveAspectRatio="none">
+<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#148cdf"/><stop offset=".43" stop-color="#55d5fa"/><stop offset=".78" stop-color="#ffb799"/><stop offset="1" stop-color="#ff7768"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop stop-color="#636182"/><stop offset="1" stop-color="#1b1b38"/></linearGradient>
+<radialGradient id="c"><stop stop-color="#ffed96"/><stop offset="1" stop-color="#ffae72" stop-opacity="0"/></radialGradient></defs>
+<path fill="url(#a)" d="M0 0H1440V500H0Z"/><circle fill="url(#c)" cx="546" cy="342" r="248"/><circle fill="#fff5c3" cx="546" cy="342" r="95"/>
+<path fill="#fff1df" opacity=".8" d="M0 205L156 179 220 189 370 193 236 207 0 212ZM630 167L806 146 890 151 988 168ZM220 269L342 251 464 265ZM569 312L826 282 930 317Z"/>
+<path fill="#99679b" d="M0 419V274L171 323 230 304 378 379 447 358 555 395 762 302 847 336 1100 206 1440 322V435Z"/>
+<path fill="#ff9877" d="M230 304L378 379 267 349 285 355ZM762 302L707 363 731 325 555 395Z"/>
+<path fill="#53477c" d="M0 425V252L80 294 175 360 258 363 405 425ZM580 424L755 370 848 300 1100 403V429Z"/>
+<path fill="#29bed6" d="M0 421H1440V490H0Z"/><path fill="#ffe397" d="M418 423H634L514 430 618 435 408 442 580 434Z"/>
+${palm(45, 458, 1.11) + palm(186, 451, 0.79) + palm(788, 453, 0.98) + palm(850, 454, 0.64)}
+<path fill="url(#b)" d="M0 462H1440V900H0Z"/>
+<path stroke="#262241" stroke-width="12" d="M0 448H1440M0 463H1440"/><path stroke="#fff1dc" stroke-width="5" d="M0 441H1440M0 452H1440"/>
+<path fill="#db455a" d="M0 493L1440 461V470L0 518Z"/><path stroke="white" stroke-width="13" stroke-dasharray="75" d="M0 500L1440 463"/>
+<path fill="#ffffff38" d="M0 740L970 529 0 765ZM397 900L1440 568 473 900Z"/></svg>`
+const renderer = new T.WebGLRenderer({
+    canvas: $("#view"),
+    alpha: true,
+    antialias: true,
+  }),
+  scene = new T.Scene(),
+  cam = new T.PerspectiveCamera(36, 1, 0.1, 600)
+const sun = new T.DirectionalLight(0xffedd6, 2.25)
+sun.position.set(-5, 9, 4)
+scene.add(sun, new T.HemisphereLight(0xfffaff, 0x9483cd, 1.7))
+const black = 0x141627,
+  dark = 0x303345,
+  white = 0xfafaff
+function builder() {
+  let parts = []
+  function add(g, c, x, y, z, rz = 0, ry = 0, rx = 0) {
+    g.rotateX(rx)
+    g.rotateZ(rz)
+    g.rotateY(ry)
+    g.translate(x, y, z)
+    if (g.index) g = g.toNonIndexed()
+    g.deleteAttribute("uv")
+    let a = [],
+      col = new T.Color(c)
+    for (let i = 0; i < g.attributes.position.count; i++)
+      a.push(col.r, col.g, col.b)
+    g.setAttribute("color", new T.Float32BufferAttribute(a, 3))
+    parts.push(g)
+  }
+  return {
+    add,
+    box: (x, y, z, w, h, d, c, ...r) =>
+      add(new T.BoxGeometry(w, h, d), c, x, y, z, ...r),
+    finish: () =>
+      new T.Mesh(
+        mergeGeometries(parts),
+        new T.MeshStandardMaterial({
+          vertexColors: true,
+          flatShading: true,
+          roughness: 0.65,
+        }),
+      ),
+  }
+}
+function car(c, detail = true) {
+  let { add, box, finish } = builder()
+  function hull(rows, color) {
+    let verts = []
+    let rings = rows.map(([x, y, w, h]) =>
+      [
+        [-w, 0],
+        [w, 0],
+        [w, h * 0.64],
+        [w * 0.67, h],
+        [-w * 0.67, h],
+        [-w, h * 0.64],
+      ].map(([z, v]) => [x, y + v, z]),
+    )
+    for (let i = 1; i < rings.length; i++)
+      for (let j = 0; j < 6; j++) {
+        let a = rings[i - 1],
+          b = rings[i],
+          k = (j + 1) % 6
+        verts.push(...a[j], ...b[j], ...b[k], ...a[j], ...b[k], ...a[k])
+      }
+    for (let a of [rings[0].slice().reverse(), rings.at(-1)])
+      for (let j = 1; j < 5; j++) verts.push(...a[0], ...a[j + 1], ...a[j])
+    let g = new T.BufferGeometry()
+    g.setAttribute("position", new T.Float32BufferAttribute(verts, 3))
+    g.computeVertexNormals()
+    add(g, color, 0, 0, 0)
+  }
+  box(0.55, 0.14, 0, 2.9, 0.09, 1.74, black)
+  hull(
+    [
+      [-2.65, 0.18, 0.12, 0.12],
+      [-1.42, 0.34, 0.21, 0.23],
+      [-0.65, 0.18, 0.31, 0.52],
+      [0.45, 0.16, 0.39, 0.55],
+      [2.12, 0.18, 0.22, 0.24],
+    ],
+    c,
+  )
+  hull(
+    [
+      [0.32, 0.56, 0.27, 0.54],
+      [0.68, 0.46, 0.32, 0.61],
+      [1.94, 0.34, 0.18, 0.12],
+    ],
+    c,
+  )
+  box(0.31, 0.951, 0, 0.08, 0.2, 0.29, black)
+  box(0.02, 0.71, 0, 0.7, 0.07, 0.53, black)
+  add(new T.SphereGeometry(0.215, 12, 8), 0xffcf18, 0.075, 0.795, 0)
+  add(
+    new T.SphereGeometry(0.222, 12, 8, 0, PI * 2, 1.08, 0.72),
+    black,
+    0.075,
+    0.795,
+    0,
+  )
+  box(-0.38, 0.783, 0, 0.07, 0.24, 0.055, black, -0.23)
+  add(
+    new T.TorusGeometry(0.36, 0.036, 6, 16),
+    black,
+    -0.016,
+    0.9,
+    0,
+    0,
+    0,
+    PI / 2,
+  )
+  box(-2.39, 0.104, 0, 0.59, 0.075, 2.03, black)
+  box(-2.25, 0.182, 0, 0.29, 0.06, 2, c, 0.21)
+  box(2.22, 0.93, 0, 0.4, 0.13, 1.85, black, 0.19)
+  box(2.24, 1.057, 0, 0.36, 0.065, 1.86, c, 0.14)
+  box(2.19, 0.67, 0, 0.1, 0.57, 0.13, black)
+  box(2.29, 0.34, 0, 0.09, 0.13, 0.17, 0xff293a)
+  for (let s of [-1, 1]) {
+    box(-2.38, 0.195, s, 0.65, 0.27, 0.055, c)
+    box(2.21, 0.91, 0.92 * s, 0.52, 0.45, 0.06, c)
+    box(-2.44, 0.247, 0.59 * s, 0.22, 0.04, 0.79, white, 0.21)
+    box(-2.15, 0.269, 0.61 * s, 0.22, 0.06, 0.75, black, 0.34)
+    box(0.42, 0.397, 0.55 * s, 1.69, 0.41, 0.54, c)
+    box(-0.437, 0.42, 0.55 * s, 0.03, 0.24, 0.42, black)
+    box(0.47, 0.35, 0.825 * s, 1.58, 0.11, 0.015, white, 0.075)
+    box(-0.41, 0.7, 0.505 * s, 0.2, 0.093, 0.19, c)
+    box(-0.41, 0.663, 0.38 * s, 0.045, 0.04, 0.26, black)
+    box(-1.61, 0.451, 0.183 * s, 1.53, 0.042, 0.024, white, 0.155, -s * 0.057)
+    for (let x of [-1.59, 1.61]) {
+      let w = x < 0 ? 0.39 : 0.49
+      for (let d of [-1, 1])
+        box(
+          x + d * 0.23,
+          0.34,
+          0.54 * s,
+          0.065,
+          0.069,
+          0.89,
+          black,
+          0,
+          d * s * 0.59,
+        )
+      function wheel(r, h, z, col) {
+        add(
+          new T.CylinderGeometry(r, r, h, detail ? 24 : 12),
+          col,
+          x,
+          0.39,
+          z * s,
+          0,
+          0,
+          PI / 2,
+        )
+      }
+      wheel(0.39, w, 0.87, 0x161624)
+      wheel(0.323, w + 0.008, 0.87, 0xffc72a)
+      wheel(0.301, w + 0.013, 0.87, black)
+      wheel(0.228, w + 0.018, 0.87, dark)
+      wheel(0.197, w + 0.022, 0.87, 0x090b15)
+      if (detail)
+        for (let j = 0; j < 6; j++)
+          box(
+            x,
+            0.39,
+            (0.884 + w / 2) * s,
+            0.395,
+            0.026,
+            0.014,
+            dark,
+            (j * PI) / 6,
+          )
+      wheel(0.073, w + 0.065, 0.87, 0xa6adba)
+    }
+  }
+  let m = finish(),
+    shadow = new T.Mesh(
+      new T.CircleGeometry(1, 24),
+      new T.MeshBasicMaterial({
+        color: 0x100f22,
+        transparent: true,
+        opacity: 0.66,
+      }),
+    )
+  shadow.scale.set(3.12, 1.28, 1)
+  shadow.rotation.x = -PI / 2
+  shadow.position.y = 0.036
+  m.add(shadow)
+  return m
+}
+let model,
+  angle = 0.66,
+  racing = false,
+  paused = false
+function render() {
+  if (!racing) {
+    let portrait = innerWidth <= innerHeight
+    cam.fov = 32
+    cam.setViewOffset(
+      innerWidth,
+      innerHeight,
+      portrait ? 0 : innerWidth * 0.176,
+      innerHeight * (portrait ? 0.207 : -0.105),
+      innerWidth,
+      innerHeight,
+    )
+    let d = Math.max(7.5, (portrait ? 11 : 17.5) / cam.aspect)
+    cam.position.set(-sin(angle) * d, 0.31 * d, cos(angle) * d)
+    cam.lookAt(0, 0.45, 0)
+  }
+  renderer.render(scene, cam)
+}
+function resize() {
+  renderer.setPixelRatio(
+    Math.min(1, Math.sqrt(1050000 / (innerWidth * innerHeight))),
+  )
+  renderer.setSize(innerWidth, innerHeight)
+  cam.aspect = innerWidth / innerHeight
+  cam.updateProjectionMatrix()
+  render()
+}
+window.onresize = resize
+let drag
+$("#view").onpointerdown = (e) => {
+  drag = e.clientX
+  $("#view").setPointerCapture(e.pointerId)
+}
+$("#view").onpointermove = (e) => {
+  if (drag != null && !racing) {
+    angle += (e.clientX - drag) * 0.009
+    drag = e.clientX
+    render()
+  }
+}
+window.addEventListener("pointerup", () => (drag = null))
+function dispose(obj) {
+  obj.traverse((m) => {
+    m.geometry?.dispose()
+    m.material?.dispose()
+  })
+  scene.remove(obj)
+}
+function updateCar() {
+  if (model) dispose(model)
+  model = car(colors[cfg.color])
+  scene.add(model)
+  render()
+}
+const row = (key, items) =>
+  "<div class=row>" +
+  items
+    .map(
+      (v, i) =>
+        `<button data-${key}="${i}" class="${cfg[key] === i ? "on" : ""}">${v}</button>`,
+    )
+    .join("") +
+  "</div>"
+const btn = (id, title, cls = "go") =>
+  `<button id="${id}" class="${cls}">${title}</button>`
+function garage() {
+  panel.innerHTML = `<h1>Tu monoplaza</h1><label>Color</label><div class="row colors">${colors.map((c, i) => `<button aria-label="${["Rojo", "Naranja", "Amarillo", "Verde", "Azul", "Violeta", "Blanco"][i]}" style="background:${c}" data-color="${i}" class="${cfg.color === i ? "on" : ""}">${cfg.color === i ? "✔" : ""}</button>`).join("")}</div>
+<label>Configuración</label>${row("setup", ["Agarre", "Equilibrado", "Velocidad"])}
+<label>Dificultad</label>${row("level", levels)}${btn("next", "Continuar")}`
+  $("#next").onclick = modes
+}
+panel.onclick = (e) => {
+  for (let k of ["setup", "color", "level"])
+    if (e.target.dataset[k] != null) {
+      cfg[k] = +e.target.dataset[k]
+      save()
+      garage()
+      if (k === "color") updateCar()
+    }
+}
+let season, track, page=0, calendar
+function preview(i){
+ const points=layouts[i], xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+ const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y
+ const pad=Math.max(w,h)*.08
+ return `<svg viewBox="${x-pad} ${y-pad} ${w+2*pad} ${h+2*pad}"><polygon points="${points.join(" ")}" fill="none" stroke="#ffdf32" stroke-linejoin="round" stroke-width="${pad*.65}"/></svg>`
+}
+function chooseTrack(){
+ season=false
+ const pages=9
+ const ids=page===8?[3,0,1,2]:Array.from({length:5},(_,i)=>4+page*5+i)
+ panel.innerHTML='<h1>Circuitos</h1><div class="row pagination"><button id="prev">❮</button><span>'+ (page===8?"Originales":"F1 · "+(1+5*page)+"–"+(5+5*page)+" de 40")+'</span><button id="more">❯</button></div>'+
+ ids.map(i=>`<button id="t${i}" class="track">${preview(i)}<span>${tracks[i]}</span><small>${fmt(cfg.best[cfg.level+"-"+i])}</small></button>`).join("")+btn("back","‹ Volver","wide")
+ ids.forEach(i=>$("#t"+i).onclick=()=>brief(i))
+ $("#prev").onclick=()=>{page=(page+pages-1)%pages;chooseTrack()}
+ $("#more").onclick=()=>{page=(page+1)%pages;chooseTrack()}
+ $("#back").onclick=modes
+}
+function modes() {
+  let s = cfg.seasons[cfg.level]
+  panel.innerHTML = `<h1>Modo de juego</h1><label>${levels[cfg.level]} · 3 vueltas</label>${btn("quick", "Carrera rápida")}${btn("season", s ? "Continuar temporada" : "Temporada", "wide")}<p>${s ? "GP " + (s.round + 1) + "/5 · " + s.points[0] + " puntos" : "5 grandes premios por temporada"}</p>${btn("back", "‹ Garaje", "wide")}`
+  $("#back").onclick = garage
+  $("#quick").onclick = chooseTrack
+  $("#season").onclick = () => {
+    season = true
+    cfg.series??={}
+    calendar=s?(s.calendar??[0,1,2,3,4]):Array.from({length:5},(_,j)=>4+5*(cfg.series[cfg.level]||0)+j)
+    brief(calendar[s?.round||0])
+  }
+}
+function fmt(t) {
+  return t
+    ? Math.floor(t / 60) + ":" + (t % 60).toFixed(2).padStart(5, "0")
+    : "--:--"
+}
+function brief(i) {
+  track = i
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  $("#back").onclick = season?modes:chooseTrack
+  $("#start").onclick = start
+}
+function icon() {
+  $("#sound").innerHTML =
+    `<svg width="25" height="25" viewBox="0 0 24 24" fill="white"><path d="M2 9H6L12 4V20L6 15H2Z"/><path fill="none" stroke="white" stroke-width="2" d="${cfg.sound ? "M15 8Q19 12 15 16M18 5Q25 12 18 19" : "M15 9L22 16M15 16L22 9"}"/></svg>`
+}
+$("#sound").onclick = () => {
+  cfg.sound = !cfg.sound
+  save()
+  icon()
+}
+const profiles = ["Suave", "Normal", "Directo"]
+if(!cfg.directDefault){cfg.sens=2;cfg.directDefault=true;save()}
+document.querySelectorAll(".reload").forEach(button=>button.onclick=()=>location.reload())
+$("#settings").onclick = () => {
+  dlg.innerHTML =
+    "<h2>Ajustes</h2><label>Sensibilidad de giro</label>" +
+    row("sens", profiles) + "<p>Suave 42° · Normal 30° · Directo 21°</p><p>"+sensorStatus()+"</p>" +
+    btn("ok", "Listo")
+  dlg.querySelectorAll("[data-sens]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        cfg.sens = +b.dataset.sens
+        save()
+        dlg.close()
+        $("#settings").click()
+      }),
+  )
+  $("#ok").onclick = () => dlg.close()
+  dlg.showModal()
+}
+icon()
+resize()
+updateCar()
+garage()
+let world,
+  rivals = [],
+  length,
+  path,
+  me,
+  time,
+  count,
+  last,
+  keys = {},
+  tilt = 0,
+  neutral = null,
+  motion = false,
+  audio,
+  osc,
+  gain
+function at(d) {
+  let u = ((((d / length) % 1) + 1) % 1) * 2048,
+    i = Math.floor(u),
+    a = path[i],
+    b = path[i + 1],
+    f = u - i
+  return {
+    x: a.x + (b.x - a.x) * f,
+    z: a.z + (b.z - a.z) * f,
+    y:a.y+(b.y-a.y)*f,
+    h: a.h + diff(b.h - a.h) * f,
+  }
+}
+function diff(x) {
+  return Math.atan2(sin(x), cos(x))
+}
+function point(p, l, y = 0) {
+  return new T.Vector3(p.x - sin(p.h) * l, y+p.y, p.z - cos(p.h) * l)
+}
+let mapDots
+function createMap() {
+  const map = $("#map")
+  const points = path.filter((_,i)=>i%4===0)
+  const xs=points.map(p=>p.x), zs=points.map(p=>p.z)
+  const x=Math.min(...xs), z=Math.min(...zs)
+  const w=Math.max(...xs)-x, h=Math.max(...zs)-z
+  const unit=Math.max(w/180,h/105)
+  const pad=unit*9
+  map.setAttribute("viewBox",[x-pad,z-pad,w+2*pad,h+2*pad].join(" "))
+  const route=points.map(p=>p.x+","+p.z).join(" ")
+  map.innerHTML=[["#10152b",6],["white",2.5]].map(([color,width])=>
+    `<polyline points="${route}" fill="none" stroke="${color}" stroke-width="${width*unit}" stroke-linejoin="round"/>`).join("")+
+    names.map((_,i)=>`<circle stroke="#10152b" stroke-width="${unit*1.6}" fill="${i===names.length-1?"#ffdf32":"#ff655f"}" r="${unit*(i===names.length-1?6:3.6)}"/>`).join("")
+  mapDots=Array.from(map.querySelectorAll("circle")).reverse()
+}
+function circuit() {
+  const theme = track >= 3 ? 2 : track
+  let curve = new T.CatmullRomCurve3(
+    layouts[track].map(([x, z]) => new T.Vector3(x, 0, z)),
+    true,
+  )
+  curve.arcLengthDivisions = 3000
+  length = curve.getLength()
+  path = curve.getSpacedPoints(2048).map((p, i) => {
+    let v = curve.getTangentAt(i / 2048)
+    p.h = Math.atan2(v.z, -v.x)
+    return p
+  })
+  createMap()
+  if(tracks[track]==="Suzuka"){
+    path.forEach((p,i)=>{
+      if(i>1350) p.y=4.5*(1+cos(PI*Math.min(1,Math.hypot(p.x-610,p.z+633)/150)))
+    })
+  }
+  let { add, box, finish } = builder(),
+    n = Math.ceil(length / 5),
+    ground = [0x37b590, 0xf29855, 0x68bb52][theme]
+  box(0, -0.56, 0, 8000, 1, 8000, ground)
+  if(track===4){
+    // Pit lane and grandstand along the main straight.
+    box(-60,0,-22,380,.03,18,0x55586b)
+    box(-60,5,-36,360,10,14,0xd3d9ec)
+    for(let i=0;i<36;i++){
+      const x=115-i*10
+      box(x,2,-28.9,8,4,.2,0x272c42)
+      box(x,7,-28.9,9.7,3,.2,0x20486b)
+      box(x,5,-28,10,1,2,0xf33d35)
+      box(x,9,38,.7,18,.7,0x435476)
+    }
+    for(let j=0;j<12;j++){
+      box(-60,1+j*.97,17+j*1.9,360,1.1,2,[0xe53243,0xf1ae22,0x254599][Math.floor(j/4)])
+    }
+    box(-60,18,28,370,.6,28,white)
+    box(-60,17.4,14,370,1,.5,0xe33138)
+  }
+  for (let i = 0; i < n; i++) {
+    let a = at((length * i) / n),
+      b = at((length * (i + 1)) / n)
+    function strip(l, r, c, y = 0) {
+      let g = new T.BufferGeometry().setFromPoints([
+        point(a, l),
+        point(b, r),
+        point(b, l),
+        point(a, l),
+        point(a, r),
+        point(b, r),
+      ])
+      g.computeVertexNormals()
+      add(g, c, 0, y, 0)
+    }
+    strip(-9, 9, 0x414458)
+    for (let s of [-1, 1]) {
+      strip(9 * s - 0.45, 9 * s + 0.45, i % 2 ? white : 0xf43444, 0.01)
+      strip(8.43 * s - 0.09, 8.43 * s + 0.09, white, 0.014)
+      if (i % 3 === 0) strip(s * 4 - 0.07, s * 4 + 0.07, 0xababbb, 0.012)
+      let p = point(a, s * 13)
+      if(track>=5 && path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<121 && Math.abs(q.y-p.y)<4)) continue
+      box(p.x, p.y+0.43, p.z, 5.7, 0.95, 0.45, i % 6 < 3 ? white : 0x263457, 0, a.h)
+      if(p.y>0)continue
+      const ahead = diff(at((length * i) / n + 18).h - a.h)
+      if (i % 2 === 0 && ahead * s > 0.21) {
+        // Black and yellow chevrons along the outside barrier.
+        box(p.x, 1.85, p.z, 0.18, 2, 2.7, black, 0, a.h)
+        for (const half of [-1, 1]) {
+          box(
+            p.x + 0.14 * cos(a.h),
+            1.85 + half * 0.39,
+            p.z - 0.14 * sin(a.h),
+            0.12,
+            0.32,
+            1.45,
+            0xffdb14,
+            0,
+            a.h,
+            half * s * 0.68,
+          )
+        }
+      } else if (i % 15 === 0) {
+        box(p.x, 2.4, p.z, 0.14, 4.8, 0.14, black)
+        box(p.x, 3.8, p.z, 0.28, 2.4, 1.15, i % 2 ? 0xff2855 : 0xffdc27, 0, a.h)
+        box(p.x, 4, p.z, 0.31, 0.48, 1.17, white, 0, a.h)
+      }
+      if (i % 7 === 0 && !(track===4 && a.x<140 && a.x>-260 && Math.abs(a.z)<1)) {
+        p = point(a, s * (19 + 8 * sin(i)))
+        if(path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<225))continue
+        let h = 5 + 3 * cos(i)
+        box(p.x, h / 2, p.z, 0.52, h, 0.52, 0x754035)
+        if (track === 0)
+          for (let k = 0; k < 6; k++)
+            add(
+              new T.ConeGeometry(1, 5, 4),
+              k % 2 ? 0x008361 : 0x00ac72,
+              p.x + 1.9 * cos((k * PI) / 3),
+              h,
+              p.z - 1.9 * sin((k * PI) / 3),
+              -1.75,
+              (k * PI) / 3,
+            )
+        else
+          add(
+            new T.ConeGeometry(2.6, h + 3, 6),
+            track === 1 ? 0xc85530 : 0x006246,
+            p.x,
+            h * 0.84,
+            p.z,
+          )
+      }
+    }
+    if (i % 16 === 0) {
+      let p = point(a, -70),
+        h = 25 + 24 * sin(i)
+      if (path.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 48)) continue
+      add(
+        new T.ConeGeometry(31, h + 20, 7),
+        [0x6463a1, 0xb74732, 0x5377a0][theme],
+        p.x,
+        h / 2,
+        p.z,
+      )
+    }
+  }
+  for (let j = 0; j < 24; j++)
+    for (let k = 0; k < 2; k++)
+      box(
+        k * 0.75,
+        0.017,
+        j * 0.75 - 8.625,
+        0.75,
+        0.02,
+        0.75,
+        (j + k) % 2 ? white : black,
+      )
+  for (let s of [-1, 1]) box(0, 4, 11 * s, 1, 8, 1, black)
+  box(0, 8, 0, 1, 2.4, 23, black)
+  for (let j = -9; j <= 9; j++)
+    box(0, 8, j, 1.04, 1, 1, j % 2 ? white : 0xffba24)
+  world = finish()
+  scene.add(world)
+  scene.fog = new T.Fog([0xffcec1, 0xffdb94, 0xbcecff][theme], 55, 265)
+  document.body.style.background =
+    "linear-gradient(" +
+    [
+      "#218ff5,#83e6ff 20%,#ffcec1",
+      "#ff8542,#ffbe55 20%,#ffdb94",
+      "#288af0,#7fceff 20%,#bcecff",
+    ][theme] +
+    " 36%)"
+}
+let lastReading = 0, denied=false, flat=false
+function sensorStatus(){
+
+ if(!window.isSecureContext) return ""
+ if(denied) return "Sensor · Permiso denegado"
+ if(!window.DeviceMotionEvent) return "Sensor no disponible"
+ if(motion && racing) return "Sensor activo · "+Math.round(tilt*100)+" %"
+ if(flat) return "Levanta la tablet como un volante"
+ return racing?"Sin lecturas · Revisa permisos":"Conexión segura · Prueba el sensor en pista"
+}
+function sensor(e) {
+  if (!racing || paused) return
+  const reading = readWheel(
+    e.accelerationIncludingGravity,
+    screen.orientation?.angle ?? window.orientation ?? 0,
+    neutral,
+    cfg.sens,
+    cfg.reverse,
+  )
+  flat = !reading && Number.isFinite(e.accelerationIncludingGravity?.x)
+  if (!reading) return
+  neutral = reading.center
+  tilt = reading.value
+  lastReading = performance.now()
+  if (!motion) {
+    motion = true
+  }
+}
+window.addEventListener("devicemotion", sensor)
+async function start() {
+  $("#start").disabled = true
+  try {
+    audio ??= new AudioContext()
+    audio.resume()
+    if (!osc) {
+      osc = audio.createOscillator()
+      gain = audio.createGain()
+      gain.gain.value = 0
+      osc.type = "triangle"
+      osc.connect(gain).connect(audio.destination)
+      osc.start()
+    }
+  } catch {}
+  try {
+    if (window.DeviceMotionEvent?.requestPermission)
+      denied = (await DeviceMotionEvent.requestPermission()) !== "granted"
+  } catch {denied=true}
+  flat=false
+  racing = true
+  paused = false
+  keys = {}
+  neutral = null
+  motion = false
+  tilt = 0
+  for (let el of [panel, sky, $("header"), $("footer")]) el.hidden = true
+  play.hidden = false
+  cam.clearViewOffset()
+  cam.fov = 65
+  cam.updateProjectionMatrix()
+  circuit()
+  me = { d: -26, l: 2.6, speed: 0, k: 100, m: model, id: 0 }
+  positionCar(2.6)
+  $("#recover").hidden = true
+  rivals = names.slice(1).map((_, i) => {
+    let m = car(colors[(cfg.color + i + 1) % 7], false)
+    scene.add(m)
+    return { id: i + 1, d: -5 - i * 4, l: i % 2 ? 2.6 : -2.6, speed: 0, m }
+  })
+  time = 0
+  count = 3
+  last = performance.now()
+  frame(last)
+}
+const mapping = {
+  ArrowUp: "gas",
+  ArrowDown: "brake",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  Space: "boost",
+}
+window.onkeydown = (e) => {
+  if (racing) {
+    keys[mapping[e.code]] = true
+    if (e.code === "Escape" && !paused) pause()
+  }
+}
+window.onkeyup = (e) => (keys[mapping[e.code]] = false)
+for (let k of ["gas","brake","boost"]) {
+  let b = $("#" + k)
+  b.onpointerdown = (e) => {
+    b.setPointerCapture(e.pointerId)
+    keys[k] = true
+  }
+  b.onlostpointercapture = () => (keys[k] = false)
+}
+function positionCar(lane) {
+  const p = at(me.d)
+  const pos = point(p, lane)
+  Object.assign(me, {
+    x: pos.x,
+    z: pos.z,
+    h: p.h,
+    l: lane,
+    wheel: 0,
+    speed: 0,
+    blocked: false,
+  })
+}
+function recover() {
+  if (!racing || paused || $("#recover").hidden) return
+  positionCar(0)
+  $("#recover").hidden = true
+}
+play.addEventListener("pointerdown",recover,true)
+$("#recover").onclick = recover
+function update(dt) {
+  time += dt
+  const steer = keys.left ? -1 : keys.right ? 1 : tilt
+  const boosting = keys.boost && me.k > 0 && !keys.brake && me.speed>=0
+  me.k = clamp(me.k + dt * (boosting ? -27 : keys.brake && me.speed>0 ? 13 : 1.6), 0, 100)
+  const max = 78 + cfg.setup * 5 + (boosting ? 22 : 0)
+  me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},Math.abs(me.l)>8.5,max,dt)
+  me.profile=cfg.sens
+  const {x,z,h,l,d}=me
+  drive(me,steer,cfg.setup,dt)
+  const road=locate(me,at)
+  if(Math.abs(me.l)>11.5-1.6*Math.abs(sin(me.h-road.h))){
+    // Reject only the step into the wall. The opposite pedal remains available.
+    Object.assign(me,{x,z,h,l,d,speed:0,blocked:true})
+  } else if(me.speed!==0) me.blocked=false
+  for (let r of rivals) {
+    let curve = 0
+    for (let dist = 0; dist < 95; dist += 18) {
+      curve = Math.max(
+        curve,
+        Math.abs(diff(at(r.d + dist + 21).h - at(r.d + dist).h)) *
+          (1 - dist / 150),
+      )
+    }
+    let goal = ([40, 55, 74][cfg.level] - r.id * 1.52) / (1 + curve * 2.4)
+    r.speed = clamp(
+      goal,
+      r.speed - 28 * dt,
+      r.speed + (10 + cfg.level * 2) * dt,
+    )
+    r.d += dt * r.speed
+    r.l += (3.6 * sin(time * 0.45 + r.id * 4) - r.l) * dt * 0.6
+    if (Math.abs(r.d - me.d) < 4.85 && Math.abs(r.l - me.l) < 2.13) {
+      r.l = clamp(me.l + (me.l > r.l ? -2.3 : 2.3), -8, 8)
+      me.speed *= 0.85
+    }
+    if (r.d >= 3 * length && !r.finish) r.finish = time
+  }
+}
+function frame(now) {
+  if (paused || !racing) return
+  if (motion && now - lastReading > 650) {
+    motion = false
+    tilt = 0
+  }
+  let dt = Math.min(0.15, (now - last) / 1000)
+  last = now
+  if (count > 0) count -= dt
+  else
+    while (dt > 0) {
+      update(Math.min(dt, 0.016))
+      dt -= 0.016
+    }
+  for (let r of [me, ...rivals]) {
+    let p = at(r.d)
+    mapDots[r.id].setAttribute("cx",p.x)
+    mapDots[r.id].setAttribute("cy",p.z)
+    if (r === me) {
+      model.position.set(me.x, p.y, me.z)
+      model.rotation.y = me.h
+    } else {
+      r.m.position.copy(point(p, r.l))
+      r.m.rotation.y = p.h
+    }
+  }
+  cam.position.set(me.x + 9 * cos(me.h), 4.2+at(me.d-9).y, me.z - 9 * sin(me.h))
+  cam.lookAt(me.x - 10 * cos(me.h), 0.53+at(me.d+10).y, me.z + 10 * sin(me.h))
+  $("#recover").hidden = !me.blocked && Math.abs(me.l)<=8.5
+  $("#lap").textContent=clamp(1+Math.floor(me.d/length),1,3)+"/3"
+  $("#timer").textContent=fmt(time||0.001)
+  $("#rank").textContent=(1+rivals.filter(r=>r.d>me.d).length)+"º"
+  $("#speed").textContent=(me.speed<0?"R ":"")+Math.round(Math.abs(me.speed)*3.6)
+  msg.textContent=count>0?Math.ceil(count):time<.8?"¡YA!":""
+  $("#boost").style.setProperty("--k", me.k + "%")
+  if (osc) {
+    osc.frequency.value = 64 + (Math.abs(me.speed) % 23) * 5 + Math.abs(me.speed) * 1.7
+    gain.gain.value = cfg.sound ? 0.055 : 0
+  }
+  render()
+  if (me.d >= length * 3) finishRace()
+  else requestAnimationFrame(frame)
+}
+function stop() {
+  paused = true
+  keys = {}
+  if (gain) gain.gain.value = 0
+}
+function pause() {
+  stop()
+  dlg.innerHTML =
+    "<h2>Pausa</h2><p>Centra la tablet para recalibrar.</p>" +
+    btn("resume", "Reanudar") +
+    btn("reverse", cfg.reverse ? "Giro invertido" : "Giro normal", "wide") +
+
+    btn("exit", "Salir al garaje", "wide")
+  $("#resume").onclick = () => {
+    dlg.close()
+    neutral = null
+    tilt = 0
+    paused = false
+    last = performance.now()
+    requestAnimationFrame(frame)
+  }
+  $("#reverse").onclick = () => {
+    cfg.reverse = !cfg.reverse
+    save()
+    $("#reverse").textContent = cfg.reverse ? "Giro invertido" : "Giro normal"
+  }
+  $("#exit").onclick = home
+  dlg.showModal()
+}
+$("#pause").onclick = pause
+dlg.oncancel = (e) => {
+  if (racing) e.preventDefault()
+}
+document.onvisibilitychange = () => {
+  if (document.hidden && racing && !paused) pause()
+}
+function finishRace() {
+  stop()
+  let order = [me, ...rivals].sort((a, b) => b.d - a.d),
+    rank = order.indexOf(me) + 1,
+    key = cfg.level + "-" + track
+  cfg.best[key] = Math.min(cfg.best[key] || Infinity, time)
+  let title = rank + "º puesto",
+    body = tracks[track] + " · " + fmt(time)
+  if (season) {
+    let s = (cfg.seasons[cfg.level] ??= {
+      round: 0, calendar,
+      points: names.map(() => 0),
+    })
+    order.forEach((r, i) => (s.points[r.id] += [25, 18, 15, 12, 10, 8][i]))
+    s.round++
+    let table = names
+      .map((name, i) => ({ name, p: s.points[i] }))
+      .sort((a, b) => b.p - a.p)
+    body +=
+      "<label>Temporada · " +
+      s.round +
+      "/5</label>" +
+      table
+        .map(
+          (x) =>
+            "<div class=row><span>" +
+            x.name +
+            "</span><em>" +
+            x.p +
+            " pts</em></div>",
+        )
+        .join("")
+    if (s.round === 5) {
+      cfg.series[cfg.level]=((cfg.series[cfg.level]||0)+1)%8
+      title = table.findIndex((x) => x.name === "Tú") + 1 + "º en temporada"
+      body = rank + "º · " + body
+      delete cfg.seasons[cfg.level]
+    }
+  }
+  save()
+  dlg.innerHTML = "<h2>" + title + "</h2>" + body + btn("exit", "Continuar")
+  $("#exit").onclick = () => {
+    home()
+    modes()
+  }
+  dlg.showModal()
+}
+function home() {
+  dlg.close()
+  racing = false
+  window.addEventListener("devicemotion", sensor)
+  dispose(world)
+  rivals.forEach((r) => dispose(r.m))
+  model.position.set(0, 0, 0)
+  model.rotation.y = 0
+  scene.fog = scene.background = null
+  play.hidden = true
+  for (let el of [panel, sky, $("header"), $("footer")]) el.hidden = false
+  garage()
+  render()
+}
+
+const root = document.documentElement
+const fullButton = $("#fullscreen")
+
+const isFull = () =>
+  document.fullscreenElement || document.webkitFullscreenElement
+const standalone =
+  navigator.standalone || matchMedia("(display-mode: standalone)").matches
+async function lockLandscape(){
+  try { await screen.orientation?.lock?.("landscape") } catch {
+    // The portrait overlay remains available when locking is unsupported.
+  }
+}
+$("#rotate").onclick=()=>isFull()||standalone?lockLandscape():enterFullscreen()
+matchMedia("(orientation: portrait)").addEventListener("change",event=>{
+  if(event.matches && racing && !paused) pause()
+})
+function updateFullscreen() {
+  if(isFull() || standalone) lockLandscape()
+
+  fullButton.hidden = !!standalone
+  fullButton.title = isFull()
+    ? "Salir de pantalla completa"
+    : "Pantalla completa"
+  fullButton.setAttribute("aria-label", fullButton.title)
+  fullButton.setAttribute("aria-pressed", String(!!isFull()))
+  requestAnimationFrame(resize)
+}
+async function enterFullscreen(explicit = false) {
+  if (isFull() || standalone) return
+  try {
+    const request = root.requestFullscreen || root.webkitRequestFullscreen
+    await request.call(root, { navigationUI: "hide" })
+  } catch {
+    if (explicit) {
+      dlg.innerHTML =
+        "<h2>Pantalla completa</h2><p>El navegador no ha permitido la pantalla completa. Prueba a añadir el juego a la pantalla de inicio y abrirlo desde su icono.</p>" +
+        btn("closeFull", "Volver")
+      $("#closeFull").onclick = () => dlg.close()
+      dlg.showModal()
+    }
+  }
+}
+document.addEventListener(
+  "click",
+  (e) => {
+    if (!fullButton.contains(e.target)) enterFullscreen()
+  },
+  { capture: true, once: true },
+)
+fullButton.onclick = () => {
+  if (isFull())
+    (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+  else enterFullscreen(true)
+}
+for (const event of ["fullscreenchange", "webkitfullscreenchange"])
+  document.addEventListener(event, updateFullscreen)
+updateFullscreen()
