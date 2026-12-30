@@ -25,8 +25,10 @@ const colors = [
   ],
   levels = ["Fácil", "Intermedio", "Profesional"],
   tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name)],
-  names = ["Tú", "Sol", "Max", "Ada", "Kai", "Leo"]
+  drivers = ["Tú", "Sol", "Max", "Ada", "Kai", "Leo", "Sam", "Noa", "Jan", "Val", "Ian", "Teo", "Luz", "Nil", "Ben", "Ari", "Rui", "Eli", "Dan", "Paz", "Tom", "Mia"]
+let names, totalLaps
 let cfg = {
+  pilots: 6, rounds: 3,
   color: 0,
   setup: 1,
   level: 0,
@@ -442,7 +444,7 @@ function chooseTrack(){
 }
 function modes() {
   let s = cfg.seasons[cfg.level]
-  panel.innerHTML = `<h1>Modo de juego</h1><label>${levels[cfg.level]} · 3 vueltas</label>${btn("quick", "Carrera rápida")}${btn("season", s ? "Continuar temporada" : "Temporada", "wide")}<p>${s ? "GP " + (s.round + 1) + "/5 · " + s.points[0] + " puntos" : "5 grandes premios por temporada"}</p>${btn("back", "‹ Garaje", "wide")}`
+  panel.innerHTML = `<h1>Modo de juego</h1><label>${levels[cfg.level]}</label>${btn("quick", "Carrera rápida")}${btn("season", s ? "Continuar temporada" : "Temporada", "wide")}<p>${s ? "GP " + (s.round + 1) + "/5 · " + s.points[0] + " puntos" : "5 grandes premios por temporada"}</p>${btn("back", "‹ Garaje", "wide")}`
   $("#back").onclick = garage
   $("#quick").onclick = chooseTrack
   $("#season").onclick = () => {
@@ -457,14 +459,30 @@ function fmt(t) {
   const cs=Math.round(t*100)
   return Math.floor(cs/6000)+":"+String(Math.floor(cs/100)%60).padStart(2,"0")+"."+String(cs%100).padStart(2,"0")
 }
-function recordKey(i){return cfg.level+"-"+i+"-hills"}
+function recordKey(i){
+  const n=season?3:cfg.rounds
+  return cfg.level+"-"+i+"-hills"+(n===3?"":"-"+n)
+}
+function selector(key,label,min,max){
+  return `<label>${label}<select id="${key}">${Array.from({length:max-min+1},(_,j)=>
+    `<option ${cfg[key]===min+j?"selected":""}>${min+j}</option>`).join("")}</select></label>`
+}
 
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   $("#back").onclick = season?modes:chooseTrack
-  $("#start").onclick = start
+  if(!season) for(const key of ["pilots","rounds"]) $("#"+key).onchange=e=>{
+    cfg[key]=Number(e.target.value)
+    save()
+  }
+  $("#start").onclick = ()=>{
+    totalLaps=season?3:cfg.rounds
+    names=drivers.slice(0,season?6:cfg.pilots)
+    $("#fieldSize").textContent=names.length
+    start()
+  }
 }
 function icon() {
   $("#sound").innerHTML =
@@ -840,14 +858,31 @@ async function start() {
   })
   resetGrid()
 }
+let towerTime
+function raceOrder(){
+  return [me,...rivals].sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.d-a.d)
+}
+function updateTower(){
+  if(time<towerTime)return
+  towerTime=time+.15
+  const order=raceOrder(), rank=order.indexOf(me)
+  $("#rank").textContent=(rank+1)+"º"
+  $("#tower").innerHTML=order.map((r,i)=>{
+    if(i && Math.abs(i-rank)>1)return ""
+    const gap=Math.round(order[0].d-r.d)
+    const delta=!i?"Líder":r.finish?"Meta":gap>=length?"+"+Math.floor(gap/length)+" V":"+"+gap+" m"
+    return `<div class="${r===me?"mine":""}"><b>${i+1}</b><strong style="border-color:${colors[(cfg.color+r.id)%7]}">${names[r.id]}</strong><span>${delta}</span></div>`
+  }).join("")
+}
 function resetGrid(){
+  towerTime=0
   cancelAnimationFrame(frameId)
   keys={}
   neutral=null
   tilt=0
   paused=false
-  me={d:-26,k:100,m:model,id:0,laps:[]}
-  positionCar(2.6)
+  me={d:-6-4*rivals.length,k:100,m:model,id:0,laps:[]}
+  positionCar(rivals.length%2?2.6:-2.6)
   rivals.forEach((r,i)=>Object.assign(r,{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,finish:null}))
   $("#recover").hidden=true
   $("#split").textContent=""
@@ -917,7 +952,7 @@ function update(dt) {
     // Reject only the step into the wall. The opposite pedal remains available.
     Object.assign(me,{x,z,h,l,d,speed:0,blocked:true})
   } else if(me.speed!==0) me.blocked=false
-  crossLine(me.laps,d,me.d,length,time,dt)
+  crossLine(me.laps,d,me.d,length,time,dt,totalLaps)
   for (let r of rivals) {
     let curve = 0
     for (let dist = 0; dist < 95; dist += 18) {
@@ -928,14 +963,14 @@ function update(dt) {
       )
     }
     const aiTime=dt*rivalPace[cfg.level]
-    r.speed=rivalSpeed(r.speed,r.id,curve,gradeAt(r.d),aiTime)
+    r.speed=rivalSpeed(r.speed,1+(r.id-1)*4/Math.max(4,rivals.length-1),curve,gradeAt(r.d),aiTime)
     r.d+=aiTime*r.speed
     r.l+=(3.6*sin(time*rivalPace[cfg.level]*.45+r.id*4)-r.l)*aiTime*.6
     if (Math.abs(r.d - me.d) < 4.85 && Math.abs(r.l - me.l) < 2.13) {
       r.l = clamp(me.l + (me.l > r.l ? -2.3 : 2.3), -8, 8)
       me.speed *= 0.85
     }
-    if (r.d >= 3 * length && !r.finish) r.finish = time
+    if (r.d >= totalLaps * length && !r.finish) r.finish = time-(r.d-totalLaps*length)/(r.speed*rivalPace[cfg.level])
   }
 }
 function frame(now) {
@@ -985,12 +1020,12 @@ function frame(now) {
   $("#recover").hidden = !frontOff(me,roadMesh)
   animateCrowd?.(time-count)
   crowdAudio?.update(me.d%length,time)
-  $("#lap").textContent=Math.min(3,me.laps.length+1)+"/3"
+  $("#lap").textContent=Math.min(totalLaps,me.laps.length+1)+"/"+totalLaps
   const previous=me.laps.at(-1)
   $("#timer").textContent=fmt(time-(previous?.end??0))
   $("#split").hidden=!previous || time-previous.end>6
   if(previous) $("#split").textContent="V"+me.laps.length+" · "+fmt(previous.duration)
-  $("#rank").textContent=(1+rivals.filter(r=>r.d>me.d).length)+"º"
+  updateTower()
   $("#speed").textContent=(me.speed<0?"R ":"")+Math.round(Math.abs(me.speed)*3.6)
   msg.textContent=count>0?Math.ceil(count):time<.8?"¡YA!":""
   $("#boost").style.setProperty("--k", me.k + "%")
@@ -999,7 +1034,7 @@ function frame(now) {
     gain.gain.value = cfg.sound ? 0.055 : 0
   }
   render()
-  if (me.d >= length * 3) finishRace()
+  if (me.d >= length * totalLaps) finishRace()
   else frameId=requestAnimationFrame(frame)
 }
 function stop() {
@@ -1056,7 +1091,8 @@ document.onvisibilitychange = () => {
 function finishRace() {
   stop()
   time=me.laps.at(-1).end
-  let order = [me, ...rivals].sort((a, b) => b.d - a.d),
+  me.finish=time
+  let order = raceOrder(),
     rank = order.indexOf(me) + 1,
     key = recordKey(track)
   cfg.best[key] = Math.min(cfg.best[key] || Infinity, time)

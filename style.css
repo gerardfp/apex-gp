@@ -37,7 +37,7 @@ header {
   justify-content: space-between;
   align-items: center;
 }
-strong {
+header strong {
   font: clamp(36px, 5vw, 84px)/1 race;
   letter-spacing: -0.03em;
   text-shadow: 0 3px 0 #19203c40;
@@ -222,8 +222,8 @@ dialog::backdrop {
   width: 28vh;
 }
 #boost {
-  left: calc(4% + 7.5vh);
-  bottom: 34%;
+  left: calc(4% + 31vh);
+  bottom: 10%;
   height: 16vh;
   width: 13vh;
   clip-path: polygon(47% 0, 95% 0, 61% 40%, 100% 40%, 20% 100%, 38% 56%, 0 56%);
@@ -331,3 +331,15 @@ dialog:has(#restart) button{margin-top:.65em;min-height:2.55em}
 #restoreFull{position:absolute;top:calc(4% + 55px);right:3%;width:48px;min-height:48px;background:#12192fea}
 section:has(#restoreFull:not([hidden])) #map{top:max(17%,calc(4% + 109px))}
 dialog:has(#pauseFull:not([hidden])){font-size:min(2.05vh,18px)}
+.gridOptions{display:flex;gap:1em}
+.gridOptions label{flex:1}
+.gridOptions select{display:block;width:100%;margin-top:.3em;padding:.35em .6em;border:1px solid #ffffff50;border-radius:.45em;background:#222d48;color:white;font:1.55em race}
+#tower{position:absolute;top:16%;left:4%;font:bold clamp(11px,2.7vh,24px) bar,sans-serif;font-variant-numeric:tabular-nums;background:#090c1dc4;border-top:.2em solid #ef253b;border-radius:.35em;overflow:hidden;pointer-events:none}
+#tower div{display:flex;align-items:center;height:1.95em;border-bottom:1px solid #ffffff24}
+#tower b{width:1.85em;text-align:center;line-height:1.95em;background:#0004}
+#tower div:first-child b{background:#d71930;color:white}
+#tower strong{margin-left:.5em;padding-left:.45em;border-left:.26em solid;text-transform:uppercase}
+#tower span{margin-left:auto;padding:0 .65em;min-width:5.7em;text-align:right;font-size:.93em}
+#tower .mine{background:#ffde322b;color:var(--y)}
+.splits{flex-wrap:wrap;max-height:35vh;overflow:auto;touch-action:pan-y}
+aside:has(.gridOptions){padding-block:1.35em}

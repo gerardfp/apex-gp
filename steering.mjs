@@ -107,9 +107,9 @@ export function rivalSpeed(v,id,curve,grade,dt){
   const target=(74-id*1.52)/(1+curve*2.4)
   return Math.max(0,Math.min(v+14*dt,Math.max(v-28*dt,target))-9.81*grade*dt)
 }
-export function crossLine(laps,before,after,length,time,dt){
+export function crossLine(laps,before,after,length,time,dt,total=3){
   const line=(laps.length+1)*length
-  if(before>=line || after<line || laps.length>=3)return
+  if(before>=line || after<line || laps.length>=total)return
   const crossing=time-dt*(after-line)/(after-before)
   laps.push({end:crossing,duration:crossing-(laps.at(-1)?.end??0)})
 }
