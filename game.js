@@ -4,7 +4,7 @@ import {monacoScenery,monacoSigns} from "./monaco.mjs"
 import {height,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
-import { readWheel, drive, locate, pedalSpeed, frontOff, roadEdges, kerbEdge, topSpeed, rivalSpeed, crossLine } from "./steering.mjs"
+import { readWheel, drive, locate, pedalSpeed, frontOff, roadEdges, kerbEdge, topSpeed, gridPower, rivalSpeed, crossLine } from "./steering.mjs"
 import * as T from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 const $ = (s) => document.querySelector(s),
@@ -854,7 +854,7 @@ async function start() {
   rivals = names.slice(1).map((_, i) => {
     let m = car(colors[(cfg.color + i + 1) % 7], false)
     scene.add(m)
-    return { id:i+1,m,setup:(i+1)%3 }
+    return { id:i+1,m,power:gridPower(i+1,names.length-1) }
   })
   resetGrid()
 }
@@ -962,7 +962,7 @@ function update(dt) {
           (1 - dist / 150),
       )
     }
-    r.speed=rivalSpeed(r.speed,r.setup,cfg.level,curve,gradeAt(r.d),dt)
+    r.speed=rivalSpeed(r.speed,cfg.setup,cfg.level,curve,gradeAt(r.d),dt,r.power)
     r.d+=dt*r.speed
     r.l+=(3.6*sin(time*.45+r.id*4)-r.l)*dt*.6
     if (Math.abs(r.d - me.d) < 4.85 && Math.abs(r.l - me.l) < 2.13) {

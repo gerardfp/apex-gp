@@ -50,7 +50,7 @@ export function locate(car, at) {
 }
 
 // Surface resistance limits top speed without cancelling the engine at rest.
-export function pedalSpeed(v, keys, grass, max, dt) {
+export function pedalSpeed(v, keys, grass, max, dt, power=1) {
   if (keys.brake) {
     if (v>0) return Math.max(0,v-42*dt)
     return Math.max(grass?-6:-10,v-8*dt)
@@ -58,7 +58,7 @@ export function pedalSpeed(v, keys, grass, max, dt) {
   if (keys.gas || keys.boost) {
     const limit=grass?14:max
     if(v>limit) return Math.max(limit,v-(grass?32:15)*dt)
-    return Math.min(limit,v+dt*(v<0?32:grass?8:keys.boost?32:16))
+    return Math.min(limit,v+dt*(v<0?32:grass?8:keys.boost?32:16*power))
   }
   return Math.sign(v)*Math.max(0,Math.abs(v)-(grass?24:7)*dt)
 }
@@ -106,10 +106,17 @@ export function topSpeed(setup){
 }
 const throttle={gas:true}
 const cornerPenalty=[3.5,2.5,1.7]
-export function rivalSpeed(v,setup,level,curve,grade,dt){
-  const max=topSpeed(setup)
+// One-based starting slot among opponents. Keep the front trio close even on short grids.
+export function gridPower(slot,count){
+  if(slot===1)return 1
+  if(slot===2)return .995
+  if(slot===3)return .985
+  return .985-.085*(slot-3)/(count-3)
+}
+export function rivalSpeed(v,setup,level,curve,grade,dt,power=1){
+  const max=topSpeed(setup)*power
   const target=max/(1+curve*cornerPenalty[level]*[.87,1,1.15][setup])
-  const next=v>target ? Math.max(target,v-42*dt) : Math.min(target,pedalSpeed(v,throttle,false,max,dt))
+  const next=v>target ? Math.max(target,v-42*dt) : Math.min(target,pedalSpeed(v,throttle,false,max,dt,power))
   return Math.max(0,next-9.81*grade*dt)
 }
 export function crossLine(laps,before,after,length,time,dt,total=3){

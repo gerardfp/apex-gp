@@ -28,7 +28,7 @@ Mónaco tiene un perfil de diseño propio. Usa referencias de la [altimetría de
 
 El piano cuenta como pista. Se comprueba la huella de cada neumático delantero contra la superficie de la pista. La penalización y el aviso solo se activan al perder contacto con las dos ruedas delanteras. Al pasar por meta se muestra el parcial durante seis segundos. Los tres tiempos aparecen juntos al final.
 
-En pausa puedes reiniciar la carrera sin perder los puntos de los grandes premios anteriores. Todos los coches comparten aceleración y velocidad máxima según su configuración. La dificultad cambia el ritmo en curva. Ejecuta `node rivals.test.mjs` para comprobar los tiempos en cuatro circuitos. En Loews se ha adaptado la separación entre tramos para que el muro de contención no invada la calzada.
+En pausa puedes reiniciar la carrera sin perder los puntos de los grandes premios anteriores. La aceleración y la punta sin KERS de los rivales se basan en tu configuración. Los tres primeros parten al 100 %, 99,5 % y 98,5 %. Si hay más rivales, el rendimiento baja progresivamente hasta el 90 % del último. Cada piloto mantiene su porcentaje durante toda la carrera. La dificultad cambia el ritmo en curva. Ejecuta `node rivals.test.mjs` para comprobar los tiempos en cuatro circuitos. En Loews se ha adaptado la separación entre tramos para que el muro de contención no invada la calzada.
 
 ## Spa-Francorchamps
 
