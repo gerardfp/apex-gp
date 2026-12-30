@@ -1,5 +1,5 @@
 import {layouts} from './tracks.mjs'
-import {rivalSpeed,rivalPace} from './steering.mjs'
+import {rivalSpeed} from './steering.mjs'
 import {height} from './relief.mjs'
 import * as T from 'three'
 import assert from 'node:assert/strict'
@@ -16,21 +16,21 @@ for(const id of [4,6,7,8]){
     const u=((d/length%1+1)%1)*2048,i=Math.floor(u)
     return path[i]+diff(path[i+1]-path[i])*(u-i)
   }
-  function race(scale){
+  function race(level){
     const step=.016
     let d=-5,speed=0,time=0
     while(d<length*3 && time<1000){
       let bend=0
       for(let j=0;j<95;j+=18) bend=Math.max(bend,Math.abs(diff(h(d+j+21)-h(d+j)))*(1-j/150))
       const grade=(height(id,(d+4)/length)-height(id,(d-4)/length))/8
-      speed=rivalSpeed(speed,1,bend,grade,scale*step)
-      d+=speed*scale*step
+      speed=rivalSpeed(speed,1,level,bend,grade,step)
+      d+=speed*step
       time+=step
     }
     assert.ok(d>=length*3)
     return time
   }
-  const times=rivalPace.map(race)
+  const times=[0,1,2].map(race)
   console.log(id,times.map(t=>t.toFixed(2)))
-  times.forEach((t,i)=>assert.ok(Math.abs(times[0]/t-rivalPace[i])<.015))
+  assert.ok(times[0]>times[1] && times[1]>times[2])
 }

@@ -4,7 +4,7 @@ import {monacoScenery,monacoSigns} from "./monaco.mjs"
 import {height,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
-import { readWheel, drive, locate, pedalSpeed, frontOff, roadEdges, kerbEdge, rivalPace, rivalSpeed, crossLine } from "./steering.mjs"
+import { readWheel, drive, locate, pedalSpeed, frontOff, roadEdges, kerbEdge, topSpeed, rivalSpeed, crossLine } from "./steering.mjs"
 import * as T from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 const $ = (s) => document.querySelector(s),
@@ -854,7 +854,7 @@ async function start() {
   rivals = names.slice(1).map((_, i) => {
     let m = car(colors[(cfg.color + i + 1) % 7], false)
     scene.add(m)
-    return { id:i+1,m }
+    return { id:i+1,m,setup:(i+1)%3 }
   })
   resetGrid()
 }
@@ -938,7 +938,7 @@ function update(dt) {
   const steer = keys.left ? -1 : keys.right ? 1 : tilt
   const boosting = keys.boost && me.k > 0 && !keys.brake && me.speed>=0
   me.k = clamp(me.k + dt * (boosting ? -27 : keys.brake && me.speed>0 ? 13 : 1.6), 0, 100)
-  const max = 78 + cfg.setup * 5 + (boosting ? 22 : 0)
+  const max = topSpeed(cfg.setup) + (boosting ? 22 : 0)
   me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},frontOff(me,roadMesh),max,dt)
   if(me.speed!==0){
     const gravity=9.81*gradeAt(me.d)*cos(me.h-at(me.d).h)
@@ -962,15 +962,14 @@ function update(dt) {
           (1 - dist / 150),
       )
     }
-    const aiTime=dt*rivalPace[cfg.level]
-    r.speed=rivalSpeed(r.speed,1+(r.id-1)*4/Math.max(4,rivals.length-1),curve,gradeAt(r.d),aiTime)
-    r.d+=aiTime*r.speed
-    r.l+=(3.6*sin(time*rivalPace[cfg.level]*.45+r.id*4)-r.l)*aiTime*.6
+    r.speed=rivalSpeed(r.speed,r.setup,cfg.level,curve,gradeAt(r.d),dt)
+    r.d+=dt*r.speed
+    r.l+=(3.6*sin(time*.45+r.id*4)-r.l)*dt*.6
     if (Math.abs(r.d - me.d) < 4.85 && Math.abs(r.l - me.l) < 2.13) {
       r.l = clamp(me.l + (me.l > r.l ? -2.3 : 2.3), -8, 8)
       me.speed *= 0.85
     }
-    if (r.d >= totalLaps * length && !r.finish) r.finish = time-(r.d-totalLaps*length)/(r.speed*rivalPace[cfg.level])
+    if (r.d >= totalLaps * length && !r.finish) r.finish = time-(r.d-totalLaps*length)/r.speed
   }
 }
 function frame(now) {

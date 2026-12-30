@@ -101,11 +101,16 @@ export function frontOff(car,{sections,step}){
   return true
 }
 
-// Scale the old professional driver's simulation clock, including braking.
-export const rivalPace=[1,1.45,1.9]
-export function rivalSpeed(v,id,curve,grade,dt){
-  const target=(74-id*1.52)/(1+curve*2.4)
-  return Math.max(0,Math.min(v+14*dt,Math.max(v-28*dt,target))-9.81*grade*dt)
+export function topSpeed(setup){
+  return 78 + setup * 5
+}
+const throttle={gas:true}
+const cornerPenalty=[3.5,2.5,1.7]
+export function rivalSpeed(v,setup,level,curve,grade,dt){
+  const max=topSpeed(setup)
+  const target=max/(1+curve*cornerPenalty[level]*[.87,1,1.15][setup])
+  const next=v>target ? Math.max(target,v-42*dt) : Math.min(target,pedalSpeed(v,throttle,false,max,dt))
+  return Math.max(0,next-9.81*grade*dt)
 }
 export function crossLine(laps,before,after,length,time,dt,total=3){
   const line=(laps.length+1)*length
