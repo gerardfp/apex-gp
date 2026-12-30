@@ -19,3 +19,7 @@ La cámara superior del cockpit está activa por defecto. Puedes cambiar de cám
 ## Prueba local de elevación
 
 En Montmeló elige **Con desnivel** o **Plano** antes de la salida. Los récords se guardan por separado. El perfil usa 931 muestras del [MDT05 del IGN de España](https://www.idee.es/web/idee/segun-tema-inspire), transformadas y suavizadas con dos pasadas de media móvil circular de nueve puntos. Es una aproximación del terreno sin peraltes. El modelo visual del entorno se genera a partir del eje del circuito. Ejecuta `node elevation.test.mjs` para comprobar el cierre de la vuelta y las pendientes.
+
+### Más circuitos con desnivel
+
+Los 24 trazados marcados con una montaña permiten comparar el perfil estimado y la variante plana. El perfil de Madrid procede del MDT05 del IGN de España y no representa necesariamente las obras recientes. Los otros 22 perfiles nuevos proceden de [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) en formato Terrarium, nivel 13. [Fuentes y atribuciones de los datos de elevación](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), incluidos USGS y NASA SRTM. Las alturas se muestrearon aproximadamente cada 10 m, se suavizaron con medias móviles circulares y se guardaron cada 20 m en decímetros relativos a meta. El juego interpola las muestras de forma cúbica y conserva una separación adicional en el puente de Suzuka. No se descargan mapas durante la partida.

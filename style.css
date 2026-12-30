@@ -317,4 +317,4 @@ center {
 
 #hud{display:flex;justify-content:space-between;position:absolute;top:3%;left:4%;right:calc(5% + 50px);font:clamp(18px,4.2vh,42px)/1.1 race;text-shadow:0 2px 4px #0b102b,0 0 8px #08102b99;pointer-events:none}
 #hud div:last-child{text-align:right}
-#map{top:14%;right:3%;height:16vh;width:19vw}
+#map{top:max(14%,calc(4% + 54px));right:3%;height:16vh;width:19vw}

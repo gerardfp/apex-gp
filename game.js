@@ -1,4 +1,4 @@
-import {elevation} from "./montmelo.mjs"
+import {height,hasRelief,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
 import { readWheel, drive, locate, pedalSpeed } from "./steering.mjs"
@@ -428,7 +428,7 @@ function chooseTrack(){
  const pages=9
  const ids=page===8?[3,0,1,2]:Array.from({length:5},(_,i)=>4+page*5+i)
  panel.innerHTML='<h1>Circuitos</h1><div class="row pagination"><button id="prev">❮</button><span>'+ (page===8?"Originales":"F1 · "+(1+5*page)+"–"+(5+5*page)+" de 40")+'</span><button id="more">❯</button></div>'+
- ids.map(i=>`<button id="t${i}" class="track">${preview(i)}<span>${tracks[i]}</span><small>${fmt(cfg.best[recordKey(i)])}</small></button>`).join("")+btn("back","‹ Volver","wide")
+ ids.map(i=>`<button id="t${i}" class="track">${preview(i)}<span>${tracks[i]}${hasRelief(i)?" <em>⛰</em>":""}</span><small>${fmt(cfg.best[recordKey(i)])}</small></button>`).join("")+btn("back","‹ Volver","wide")
  ids.forEach(i=>$("#t"+i).onclick=()=>brief(i))
  $("#prev").onclick=()=>{page=(page+pages-1)%pages;chooseTrack()}
  $("#more").onclick=()=>{page=(page+1)%pages;chooseTrack()}
@@ -451,14 +451,14 @@ function fmt(t) {
     ? Math.floor(t / 60) + ":" + (t % 60).toFixed(2).padStart(5, "0")
     : "--:--"
 }
-function recordKey(i){return cfg.level+"-"+i+(i===4 && cfg.hills?"-hills":"")}
-function hilly(){return track===4 && cfg.hills}
+function recordKey(i){return cfg.level+"-"+i+(hasRelief(i) && cfg.hills?"-hills":"")}
+function hilly(){return hasRelief(track) && cfg.hills}
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
   panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   $("#back").onclick = season?modes:chooseTrack
-  if(i===4){
+  if(hasRelief(i)){
     $("#start").insertAdjacentHTML("beforebegin",'<div class="row"><button id="hills">Con desnivel</button><button id="flat">Plano</button></div>')
     for(const choice of ["hills","flat"]){
       const on=choice==="hills"
@@ -565,30 +565,22 @@ function circuit() {
     p.h = Math.atan2(v.z, -v.x)
     return p
   })
-  if(hilly())path.forEach((p,i)=>p.y=elevation(i/2048))
+  if(hilly())path.forEach((p,i)=>p.y=height(track,i/2048))
   createMap()
   if(tracks[track]==="Suzuka"){
     path.forEach((p,i)=>{
-      if(i>1350) p.y=4.5*(1+cos(PI*Math.min(1,Math.hypot(p.x-610,p.z+633)/150)))
+      if(i>1350) p.y+=4.5*(1+cos(PI*Math.min(1,Math.hypot(p.x-610,p.z+633)/150)))
     })
   }
   let { add, box, finish } = builder(),
     n = Math.ceil(length / 5),
     ground = [0x37b590, 0xf29855, 0x68bb52][theme]
   if(hilly()){
-    // Coarse terrain fitted once, below the continuous grass shoulders.
-    const terrain=new T.PlaneGeometry(1800,1200,120,80)
-    terrain.rotateX(-PI/2).translate(-200,0,-190)
+    const {ys,step,left,top,cols,rows}=terrainGrid(path)
+    const terrain=new T.PlaneGeometry(cols*step,rows*step,cols,rows)
+    terrain.rotateX(-PI/2).translate(left+cols*step/2,0,top+rows*step/2)
     const pos=terrain.attributes.position
-    for(let i=0;i<pos.count;i++){
-      const x=pos.getX(i),z=pos.getZ(i)
-      let best=Infinity,y=0
-      for(let j=0;j<2048;j+=4){
-        const q=path[j],dist=(x-q.x)**2+(z-q.z)**2
-        if(dist<best){best=dist;y=q.y}
-      }
-      pos.setY(i,y-1.6)
-    }
+    for(let i=0;i<ys.length;i++)pos.setY(i,ys[i])
     terrain.computeVertexNormals()
     add(terrain,ground,0,0,0)
   }else add(new T.PlaneGeometry(8000,8000,64,64),ground,0,-.08,0,0,0,-PI/2)
@@ -624,20 +616,38 @@ function circuit() {
       g.computeVertexNormals()
       add(g, c, 0, y, 0)
     }
+    // Adjoining bands share vertices at their edges. No grass below the tarmac.
     if(hilly()){
-      strip(-19,19,ground,-.06)
-      strip(-32,-19,ground,-.06,5,0)
-      strip(19,32,ground,-.06,0,5)
+      strip(-15,-9.45,ground)
+      strip(9.45,15,ground)
+      if(tracks[track]==="Suzuka" && i/n>.66 && Math.hypot(a.x-610,a.z+633)<85){
+        // Keep the crossing open below the deck, including its underside.
+        strip(15,-15,0x35384a,-.55)
+        strip(-15,-15,0x35384a,0,.55,0)
+        strip(15,15,0x35384a,0,0,.55)
+      } else {
+        strip(-25,-15,ground,0,12,0)
+        strip(15,25,ground,0,0,12)
+      }
     }
-    strip(-9, 9, 0x414458)
+    const asphalt=0x414458, dash=i%3===0?0xababbb:asphalt
+    strip(-3.93,3.93,asphalt)
     for (let s of [-1, 1]) {
-      strip(9 * s - 0.45, 9 * s + 0.45, i % 2 ? white : 0xf43444, 0.01)
-      strip(8.43 * s - 0.09, 8.43 * s + 0.09, white, 0.014)
-      if (i % 3 === 0) strip(s * 4 - 0.07, s * 4 + 0.07, 0xababbb, 0.012)
+      function band(inner,outer,color){
+        if(s<0)strip(-outer,-inner,color)
+        else strip(inner,outer,color)
+      }
+      band(3.93,4.07,dash)
+      band(4.07,8.34,asphalt)
+      band(8.34,8.52,white)
+      band(8.52,9.45,i%2?white:0xf43444)
       let p = point(a, s * 13)
       if(track>=5 && path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<121 && Math.abs(q.y-p.y)<4)) continue
-      box(p.x, p.y+0.43, p.z, 5.7, 0.95, 0.45, i % 6 < 3 ? white : 0x263457, -Math.atan2(b.y-a.y,length/n), a.h)
-      if(p.y>0 && !hilly())continue
+      const end=point(b,s*13), dx=end.x-p.x, dz=end.z-p.z, dy=end.y-p.y
+      box((p.x+end.x)/2,(p.y+end.y)/2+.39,(p.z+end.z)/2,
+          Math.hypot(dx,dy,dz)+.12,1.08,.45,i%6<3?white:0x263457,
+          Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dz,dx))
+      if(tracks[track]==="Suzuka" && i/n>.66 && Math.hypot(a.x-610,a.z+633)<150)continue
       const ahead = diff(at((length * i) / n + 18).h - a.h)
       if (i % 2 === 0 && ahead * s > 0.21) {
         // Black and yellow chevrons along the outside barrier.
@@ -704,12 +714,12 @@ function circuit() {
     for (let k = 0; k < 2; k++)
       box(
         k * 0.75,
-        0.017,
+        at(-k*.75).y+0.025,
         j * 0.75 - 8.625,
         0.75,
         0.02,
         0.75,
-        (j + k) % 2 ? white : black,
+        (j + k) % 2 ? white : black, -Math.atan(gradeAt(0)),
       )
   for (let s of [-1, 1]) box(0, 4, 11 * s, 1, 8, 1, black)
   box(0, 8, 0, 1, 2.4, 23, black)
