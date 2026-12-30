@@ -1,3 +1,4 @@
+import {raidillon} from "./spa.mjs"
 import {monacoHeight} from "./monaco.mjs"
 import {profiles} from "./profiles.mjs"
 import {elevation} from "./montmelo.mjs"
@@ -20,7 +21,8 @@ export function height(i,fraction) {
   const n=data.length, u=(fraction-Math.floor(fraction))*n
   const j=Math.floor(u),t=u-j
   const a=data[(j+n-1)%n], b=data[j], c=data[(j+1)%n], d=data[(j+2)%n]
-  return (2*b+t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a))))/20
+  const base=(2*b+t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a))))/20
+  return i===8 ? raidillon((fraction-Math.floor(fraction))*7004,base) : base
 }
 
 // Each terrain vertex below a road triangle must be lower than that

@@ -29,3 +29,9 @@ Mónaco tiene un perfil de diseño propio. Usa referencias de la [altimetría de
 El piano cuenta como pista. Se comprueba la huella de cada neumático delantero contra la superficie de la pista. La penalización y el aviso solo se activan al perder contacto con las dos ruedas delanteras. Al pasar por meta se muestra el parcial durante seis segundos. Los tres tiempos aparecen juntos al final.
 
 En pausa puedes reiniciar la carrera sin perder los puntos de los grandes premios anteriores. El ritmo del antiguo nivel profesional corresponde a Fácil. Intermedio y Profesional multiplican ese ritmo por 1,45 y 1,90. Ejecuta `node rivals.test.mjs` para comprobar los tiempos en cuatro circuitos. En Loews se ha adaptado la separación entre tramos para que el muro de contención no invada la calzada.
+
+## Spa-Francorchamps
+
+La variante con desnivel ajusta la subida de Raidillon mediante una curva de Hermite. Entre los metros 875 y 1175 se ganan 40 m, con una pendiente máxima aproximada del 17 %. Se trata de una interpretación para el juego basada en la [descripción de las curvas](https://www.spa-francorchamps.be/en/news/96_the-corners-of-the-spa-francorchamps-circuit) y la [historia del circuito](https://www.spa-francorchamps.be/en/the-circuit).
+
+Si el navegador abandona la pantalla completa al cambiar de aplicación, pulsa Reanudar para solicitarla de nuevo. También puedes hacerlo desde Pausa o con el icono que aparece bajo el botón de pausa.

@@ -1,3 +1,4 @@
+import {ardennes,spaSigns} from "./spa.mjs"
 import {monacoScenery,monacoSigns} from "./monaco.mjs"
 import {height,hasRelief,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
@@ -326,6 +327,7 @@ function makeWheel(){
   wheel.position.set(-.238,.803,0)
   return wheel
 }
+const haloTarget=new T.Vector3()
 let onboardCar, steeringWheel
 function cameraMode(){
   model.visible=!cfg.cockpit
@@ -458,7 +460,7 @@ function hilly(){return hasRelief(track) && cfg.hills}
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   $("#back").onclick = season?modes:chooseTrack
   if(hasRelief(i)){
     $("#start").insertAdjacentHTML("beforebegin",'<div class="row"><button id="hills">Con desnivel</button><button id="flat">Plano</button></div>')
@@ -556,6 +558,7 @@ function createMap() {
   mapDots=Array.from(map.querySelectorAll("circle")).reverse()
 }
 function circuit() {
+  const spa=track===8
   const monaco=track===6
   const theme = track >= 3 ? 2 : track
   let curve = new T.CatmullRomCurve3(
@@ -578,7 +581,7 @@ function circuit() {
   }
   let { add, box, finish } = builder(),
     n = Math.ceil(length / 5),
-    ground = monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
+    ground = spa?0x589345:monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
   roadMesh=roadEdges(at,length,n)
   if(monaco){
     monacoScenery({box,add,at,point,path,length})
@@ -591,6 +594,7 @@ function circuit() {
     terrain.computeVertexNormals()
     add(terrain,ground,0,0,0)
   }else add(new T.PlaneGeometry(8000,8000,64,64),ground,0,-.08,0,0,0,-PI/2)
+  if(spa)ardennes({at,point,path,box,add,gradeAt})
   if(track===4){
     // Pit lane and grandstand along the main straight.
     box(-60,0,-22,380,.03,18,0x55586b)
@@ -625,8 +629,9 @@ function circuit() {
     }
     // Adjoining bands share vertices at their edges. No grass below the tarmac.
     if(hilly()||monaco){
-      strip(-15,-9.45,ground)
-      strip(9.45,15,ground)
+      const runoff=spa && (i*length/n>850 && i*length/n<1210 || i*length/n>6450) ? 0x257561 : ground
+      strip(-15,-9.45,runoff)
+      strip(9.45,15,runoff)
       if(monaco){
         strip(-15,-15,0x897d72,0,58,0)
         strip(15,15,0x897d72,0,0,58)
@@ -640,7 +645,7 @@ function circuit() {
         strip(15,25,ground,0,0,12)
       }
     }
-    const asphalt=monaco&&i*length/n>1540&&i*length/n<1900?0x252739:0x414458, dash=i%3===0?0xababbb:asphalt
+    const asphalt=monaco&&i*length/n>1540&&i*length/n<1900?0x252739:0x414458, dash=!spa&&i%3===0?0xababbb:asphalt
     strip(-3.93,3.93,asphalt)
     for (let s of [-1, 1]) {
       function band(inner,outer,color){
@@ -650,12 +655,12 @@ function circuit() {
       band(3.93,4.07,dash)
       band(4.07,8.34,asphalt)
       band(8.34,8.52,white)
-      band(8.52,kerbEdge,i%2?white:0xf43444)
+      band(8.52,kerbEdge,i%2?(spa?0xffcc18:white):0xf43444)
       let p = point(a, s * 13)
       if(track>=5 && path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<121 && Math.abs(q.y-p.y)<4)) continue
       const end=point(b,s*13), dx=end.x-p.x, dz=end.z-p.z, dy=end.y-p.y
       box((p.x+end.x)/2,(p.y+end.y)/2+.39,(p.z+end.z)/2,
-          Math.hypot(dx,dy,dz)+.12,1.08,.45,i%6<3?white:monaco?0xd9203a:0x263457,
+          Math.hypot(dx,dy,dz)+.12,1.08,.45,spa?(i%10<5?0xe42d30:0xffcb16):i%6<3?white:monaco?0xd9203a:0x263457,
           Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dz,dx))
       if(monaco){
         if(i%2===0)box(p.x,p.y+2.35,p.z,.15,3,.15,0x3c4656)
@@ -686,7 +691,7 @@ function circuit() {
         box(p.x, p.y+3.8, p.z, 0.28, 2.4, 1.15, i % 2 ? 0xff2855 : 0xffdc27, 0, a.h)
         box(p.x, p.y+4, p.z, 0.31, 0.48, 1.17, white, 0, a.h)
       }
-      if (i % 7 === 0 && !(track===4 && a.x<140 && a.x>-260 && Math.abs(a.z)<1)) {
+      if (!spa && i % 7 === 0 && !(track===4 && a.x<140 && a.x>-260 && Math.abs(a.z)<1)) {
         p = point(a, s * (19 + 8 * sin(i)))
         if(path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<225))continue
         let h = 5 + 3 * cos(i)
@@ -712,7 +717,7 @@ function circuit() {
           )
       }
     }
-    if (!monaco && i % 16 === 0) {
+    if (!spa && !monaco && i % 16 === 0) {
       let p = point(a, -70),
         h = 25 + 24 * sin(i)
       if (path.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 48)) continue
@@ -741,9 +746,10 @@ function circuit() {
   for (let j = -9; j <= 9; j++)
     box(0, 8, j, 1.04, 1, 1, j % 2 ? white : 0xffba24)
   world = finish()
+  if(spa)spaSigns(world,at)
   if(monaco)monacoSigns(world,at)
   scene.add(world)
-  scene.fog = new T.Fog([0xffcec1, 0xffdb94, 0xbcecff][theme], 55, 265)
+  scene.fog = spa ? new T.Fog(0xadd4ee,105,535) : new T.Fog([0xffcec1, 0xffdb94, 0xbcecff][theme], 55, 265)
   document.body.style.background =
     "linear-gradient(" +
     [
@@ -958,10 +964,11 @@ function frame(now) {
     const mask=[0,6,91,79,102,109,125,7,127][gear]
     steeringWheel.children.forEach((segment,i)=>segment.visible=!!(mask&(1<<i)))
     const grade=gradeAt(me.d,8)*cos(me.h-at(me.d).h)
-    onboardCar.rotation.z=-grade
-    const y=model.position.y+1.47
-    cam.position.set(me.x+.74*cos(me.h),y-.74*grade,me.z-.74*sin(me.h))
-    cam.lookAt(me.x-9.26*cos(me.h),y-2.02+9.26*grade,me.z+9.26*sin(me.h))
+    // Mount the camera rigidly to the halo through compression and crests.
+    onboardCar.rotation.z=-Math.atan(grade)
+    cam.position.set(.74,1.47,0).applyQuaternion(onboardCar.quaternion).add(onboardCar.position)
+    const target=haloTarget.set(-9.26,-.55,0).applyQuaternion(onboardCar.quaternion).add(onboardCar.position)
+    cam.lookAt(target)
   }else{
   cam.position.set(me.x + 9 * cos(me.h), 4.2+at(me.d-9).y, me.z - 9 * sin(me.h))
   cam.lookAt(me.x - 10 * cos(me.h), 0.53+at(me.d+10).y, me.z + 10 * sin(me.h))
@@ -995,13 +1002,17 @@ function pause() {
     "<h2>Pausa</h2><p>Centra la tablet para recalibrar.</p>" +
     btn("resume", "Reanudar") +
     btn("restart", "Reiniciar carrera","wide") +
+    btn("pauseFull","Pantalla completa","wide") +
     btn("camera",cfg.cockpit?"Ver desde atrás":"Ver desde el cockpit","wide")+
     btn("reverse", cfg.reverse ? "Giro invertido" : "Giro normal", "wide") +
 
     btn("exit", "Salir al garaje", "wide")
-  $("#restart").onclick=()=>{dlg.close();resetGrid()}
+  $("#pauseFull").onclick=()=>enterFullscreen(true)
+  updateFullscreen()
+  $("#restart").onclick=()=>{dlg.close();enterFullscreen();resetGrid()}
   $("#resume").onclick = () => {
     dlg.close()
+    enterFullscreen()
     neutral = null
     tilt = 0
     paused = false
@@ -1028,6 +1039,7 @@ dlg.oncancel = (e) => {
 }
 document.onvisibilitychange = () => {
   if (document.hidden && racing && !paused) pause()
+  if(!document.hidden) updateFullscreen()
 }
 function finishRace() {
   stop()
@@ -1098,6 +1110,11 @@ function home() {
 const root = document.documentElement
 const fullButton = $("#fullscreen")
 
+const restoreFull=$("#restoreFull")
+restoreFull.innerHTML=fullButton.innerHTML
+restoreFull.onclick=()=>enterFullscreen(true)
+window.addEventListener("pageshow",updateFullscreen)
+window.addEventListener("focus",updateFullscreen)
 const isFull = () =>
   document.fullscreenElement || document.webkitFullscreenElement
 const standalone =
@@ -1114,6 +1131,9 @@ matchMedia("(orientation: portrait)").addEventListener("change",event=>{
 function updateFullscreen() {
   if(isFull() || standalone) lockLandscape()
 
+  const hideRestore=!!isFull() || matchMedia("(display-mode: fullscreen)").matches
+  restoreFull.hidden=hideRestore
+  if($("#pauseFull"))$("#pauseFull").hidden=hideRestore
   fullButton.hidden = !!standalone
   fullButton.title = isFull()
     ? "Salir de pantalla completa"
@@ -1123,12 +1143,21 @@ function updateFullscreen() {
   requestAnimationFrame(resize)
 }
 async function enterFullscreen(explicit = false) {
-  if (isFull() || standalone) return
+  if (isFull() || matchMedia("(display-mode: fullscreen)").matches) return
   try {
     const request = root.requestFullscreen || root.webkitRequestFullscreen
     await request.call(root, { navigationUI: "hide" })
   } catch {
     if (explicit) {
+      if(dlg.open && $("#pauseFull")){
+        $("#pauseFull").textContent="El navegador no lo permite"
+        return
+      }
+      if(racing && !paused){
+        pause()
+        $("#pauseFull").textContent="El navegador no lo permite"
+        return
+      }
       dlg.innerHTML =
         "<h2>Pantalla completa</h2><p>El navegador no ha permitido la pantalla completa. Prueba a añadir el juego a la pantalla de inicio y abrirlo desde su icono.</p>" +
         btn("closeFull", "Volver")
