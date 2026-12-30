@@ -18,11 +18,11 @@ La cámara superior del cockpit está activa por defecto. Puedes cambiar de cám
 
 ## Elevaciones
 
-En Montmeló elige **Con desnivel** o **Plano** antes de la salida. Los récords se guardan por separado. El perfil usa 931 muestras del [MDT05 del IGN de España](https://www.idee.es/web/idee/segun-tema-inspire), transformadas y suavizadas con dos pasadas de media móvil circular de nueve puntos. Es una aproximación del terreno sin peraltes. El modelo visual del entorno se genera a partir del eje del circuito. Ejecuta `node elevation.test.mjs` para comprobar el cierre de la vuelta y las pendientes.
+Todos los circuitos se juegan con desnivel. Se mantienen los récords de las carreras con elevación. En Montmeló el perfil usa 931 muestras del [MDT05 del IGN de España](https://www.idee.es/web/idee/segun-tema-inspire), transformadas y suavizadas con dos pasadas de media móvil circular de nueve puntos. Es una aproximación del terreno sin peraltes. El modelo visual del entorno se genera a partir del eje del circuito. Ejecuta `node elevation.test.mjs` para comprobar el cierre de la vuelta y las pendientes.
 
 ### Más circuitos con desnivel
 
-Los 44 trazados permiten comparar el perfil estimado y la variante plana. El perfil de Madrid procede del MDT05 del IGN de España y no representa necesariamente las obras recientes. Otros 37 perfiles proceden de [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) en formato Terrarium, nivel 13. [Fuentes y atribuciones de los datos de elevación](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), incluidos USGS y NASA SRTM. En las zonas urbanas se aplican filtros adicionales de mediana o percentil bajo para reducir el efecto de edificios y puentes. Las alturas se muestrearon aproximadamente cada 10 m, se suavizaron con medias móviles circulares y se guardaron cada 20 m en decímetros relativos a meta. El juego interpola las muestras de forma cúbica y conserva una separación adicional en el puente de Suzuka. No se descargan mapas durante la partida.
+El perfil de Madrid procede del MDT05 del IGN de España y no representa necesariamente las obras recientes. Otros 37 perfiles proceden de [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) en formato Terrarium, nivel 13. [Fuentes y atribuciones de los datos de elevación](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), incluidos USGS y NASA SRTM. En las zonas urbanas se aplican filtros adicionales de mediana o percentil bajo para reducir el efecto de edificios y puentes. Las alturas se muestrearon aproximadamente cada 10 m, se suavizaron con medias móviles circulares y se guardaron cada 20 m en decímetros relativos a meta. El juego interpola las muestras de forma cúbica y conserva una separación adicional en el puente de Suzuka. No se descargan mapas durante la partida.
 
 Mónaco tiene un perfil de diseño propio. Usa referencias de la [altimetría del recorrido](https://www.plotaroute.com/mobile/routeprofile/2999640?init=stats) y una interpolación suave por sectores para pasar bajo el hotel. El trazado se ha rotado para alinear la salida con el bulevar Albert I. Las cuatro pistas originales tienen perfiles ficticios. Todas las elevaciones son aproximaciones para el juego.
 
@@ -32,6 +32,10 @@ En pausa puedes reiniciar la carrera sin perder los puntos de los grandes premio
 
 ## Spa-Francorchamps
 
-La variante con desnivel ajusta la subida de Raidillon mediante una curva de Hermite. Entre los metros 875 y 1175 se ganan 40 m, con una pendiente máxima aproximada del 17 %. Se trata de una interpretación para el juego basada en la [descripción de las curvas](https://www.spa-francorchamps.be/en/news/96_the-corners-of-the-spa-francorchamps-circuit) y la [historia del circuito](https://www.spa-francorchamps.be/en/the-circuit).
+El perfil de Spa ajusta la subida de Raidillon mediante una curva de Hermite. Entre los metros 875 y 1175 se ganan 40 m, con una pendiente máxima aproximada del 17 %. Se trata de una interpretación para el juego basada en la [descripción de las curvas](https://www.spa-francorchamps.be/en/news/96_the-corners-of-the-spa-francorchamps-circuit) y la [historia del circuito](https://www.spa-francorchamps.be/en/the-circuit).
 
 Si el navegador abandona la pantalla completa al cambiar de aplicación, pulsa Reanudar para solicitarla de nuevo. También puedes hacerlo desde Pausa o con el icono que aparece bajo el botón de pausa.
+
+## Monza
+
+Carteles de 150, 100 y 50 metros antes de Rettifilo, Roggia, Ascari y Parabólica. El ambiente de las gradas se genera localmente, con banderas animadas y sonido de público ligado a la distancia. Se puede silenciar desde el garaje. [Referencia del trazado](https://www.monzanet.it/tracciato-pista-monza/).

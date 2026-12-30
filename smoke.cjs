@@ -24,18 +24,19 @@ const assert = require("node:assert")
     const tap = async (...selectors) => {
       for (const selector of selectors) await page.tap(selector)
     }
+    await page.evaluate(()=>localStorage.apex1=JSON.stringify({hills:false}))
+    await page.reload()
     await tap(
       '[data-color="3"]',
       "#next",
       "#quick",
-      "#t4",
-      "#flat",
-      "#hills",
+      "#t7",
+
       "#start",
       "#pause",
       "#resume",
     )
-    assert.equal(await page.locator("#tools,#profile,#raceFull").count(),0)
+    assert.equal(await page.locator("#tools,#profile,#raceFull,#flat,#hills").count(),0)
     assert.equal(await page.locator("#map circle").count(),6)
     assert.ok(await page.locator("#map circle").last().getAttribute("cx"))
     assert.equal(await page.innerText("#lap"),"1/3")

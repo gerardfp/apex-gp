@@ -1,6 +1,7 @@
+import {buildMonza,monzaRunoff,tifosiSound} from "./monza.mjs"
 import {ardennes,spaSigns} from "./spa.mjs"
 import {monacoScenery,monacoSigns} from "./monaco.mjs"
-import {height,hasRelief,terrainGrid} from "./relief.mjs"
+import {height,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
 import { readWheel, drive, locate, pedalSpeed, frontOff, roadEdges, kerbEdge, rivalPace, rivalSpeed, crossLine } from "./steering.mjs"
@@ -32,13 +33,14 @@ let cfg = {
   sound: true,
   sens: 2,
   cockpit:true,
-  hills:true,
+
   seasons: {},
   best: {},
 }
 try {
   Object.assign(cfg, JSON.parse(localStorage.apex1 || "{}"))
 } catch {}
+delete cfg.hills
 function save() {
   try {
     localStorage.apex1 = JSON.stringify(cfg)
@@ -432,7 +434,7 @@ function chooseTrack(){
  const pages=9
  const ids=page===8?[3,0,1,2]:Array.from({length:5},(_,i)=>4+page*5+i)
  panel.innerHTML='<h1>Circuitos</h1><div class="row pagination"><button id="prev">❮</button><span>'+ (page===8?"Originales":"F1 · "+(1+5*page)+"–"+(5+5*page)+" de 40")+'</span><button id="more">❯</button></div>'+
- ids.map(i=>`<button id="t${i}" class="track">${preview(i)}<span>${tracks[i]}${hasRelief(i)?" <em>⛰</em>":""}</span><small>${fmt(cfg.best[recordKey(i)])}</small></button>`).join("")+btn("back","‹ Volver","wide")
+ ids.map(i=>`<button id="t${i}" class="track">${preview(i)}<span>${tracks[i]}</span><small>${fmt(cfg.best[recordKey(i)])}</small></button>`).join("")+btn("back","‹ Volver","wide")
  ids.forEach(i=>$("#t"+i).onclick=()=>brief(i))
  $("#prev").onclick=()=>{page=(page+pages-1)%pages;chooseTrack()}
  $("#more").onclick=()=>{page=(page+1)%pages;chooseTrack()}
@@ -455,22 +457,13 @@ function fmt(t) {
   const cs=Math.round(t*100)
   return Math.floor(cs/6000)+":"+String(Math.floor(cs/100)%60).padStart(2,"0")+"."+String(cs%100).padStart(2,"0")
 }
-function recordKey(i){return cfg.level+"-"+i+(hasRelief(i) && cfg.hills?"-hills":"")}
-function hilly(){return hasRelief(track) && cfg.hills}
+function recordKey(i){return cfg.level+"-"+i+"-hills"}
+
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   $("#back").onclick = season?modes:chooseTrack
-  if(hasRelief(i)){
-    $("#start").insertAdjacentHTML("beforebegin",'<div class="row"><button id="hills">Con desnivel</button><button id="flat">Plano</button></div>')
-    for(const choice of ["hills","flat"]){
-      const on=choice==="hills"
-      const button=$("#"+choice)
-      button.classList.toggle("on",cfg.hills===on)
-      button.onclick=()=>{cfg.hills=on;save();brief(i)}
-    }
-  }
   $("#start").onclick = start
 }
 function icon() {
@@ -557,7 +550,9 @@ function createMap() {
     names.map((_,i)=>`<circle stroke="#10152b" stroke-width="${unit*1.6}" fill="${i===names.length-1?"#ffdf32":"#ff655f"}" r="${unit*(i===names.length-1?6:3.6)}"/>`).join("")
   mapDots=Array.from(map.querySelectorAll("circle")).reverse()
 }
+let animateCrowd, crowdAudio
 function circuit() {
+  const monza=track===7
   const spa=track===8
   const monaco=track===6
   const theme = track >= 3 ? 2 : track
@@ -572,7 +567,7 @@ function circuit() {
     p.h = Math.atan2(v.z, -v.x)
     return p
   })
-  if(hilly())path.forEach((p,i)=>p.y=height(track,i/2048))
+  path.forEach((p,i)=>p.y=height(track,i/2048))
   createMap()
   if(tracks[track]==="Suzuka"){
     path.forEach((p,i)=>{
@@ -580,12 +575,12 @@ function circuit() {
     })
   }
   let { add, box, finish } = builder(),
-    n = Math.ceil(length / 5),
-    ground = spa?0x589345:monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
+    n = Math.ceil(length / (monza?3.5:5)),
+    ground = monza?0x659947:spa?0x589345:monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
   roadMesh=roadEdges(at,length,n)
   if(monaco){
     monacoScenery({box,add,at,point,path,length})
-  }else if(hilly()){
+  }else{
     const {ys,step,left,top,cols,rows}=terrainGrid(path)
     const terrain=new T.PlaneGeometry(cols*step,rows*step,cols,rows)
     terrain.rotateX(-PI/2).translate(left+cols*step/2,0,top+rows*step/2)
@@ -593,7 +588,8 @@ function circuit() {
     for(let i=0;i<ys.length;i++)pos.setY(i,ys[i])
     terrain.computeVertexNormals()
     add(terrain,ground,0,0,0)
-  }else add(new T.PlaneGeometry(8000,8000,64,64),ground,0,-.08,0,0,0,-PI/2)
+  }
+  const attachMonza=monza?buildMonza({box,add,at,point,path,gradeAt,length}):null
   if(spa)ardennes({at,point,path,box,add,gradeAt})
   if(track===4){
     // Pit lane and grandstand along the main straight.
@@ -628,10 +624,18 @@ function circuit() {
       add(g, c, 0, y, 0)
     }
     // Adjoining bands share vertices at their edges. No grass below the tarmac.
-    if(hilly()||monaco){
-      const runoff=spa && (i*length/n>850 && i*length/n<1210 || i*length/n>6450) ? 0x257561 : ground
-      strip(-15,-9.45,runoff)
-      strip(9.45,15,runoff)
+    const variant=monza&&monzaRunoff(i*length/n)
+    {
+      const runoff=variant?0xc6ad81:spa && (i*length/n>850 && i*length/n<1210 || i*length/n>6450) ? 0x257561 : ground
+      if(variant){
+        strip(-15,-10.65,runoff)
+        strip(10.65,15,runoff)
+        strip(-10.65,-9.45,0x008952)
+        strip(9.45,10.65,0x008952)
+      }else{
+        strip(-15,-9.45,runoff)
+        strip(9.45,15,runoff)
+      }
       if(monaco){
         strip(-15,-15,0x897d72,0,58,0)
         strip(15,15,0x897d72,0,0,58)
@@ -645,7 +649,7 @@ function circuit() {
         strip(15,25,ground,0,0,12)
       }
     }
-    const asphalt=monaco&&i*length/n>1540&&i*length/n<1900?0x252739:0x414458, dash=!spa&&i%3===0?0xababbb:asphalt
+    const asphalt=monaco&&i*length/n>1540&&i*length/n<1900?0x252739:0x414458, dash=!monza&&!spa&&i%3===0?0xababbb:asphalt
     strip(-3.93,3.93,asphalt)
     for (let s of [-1, 1]) {
       function band(inner,outer,color){
@@ -653,14 +657,17 @@ function circuit() {
         else strip(inner,outer,color)
       }
       band(3.93,4.07,dash)
-      band(4.07,8.34,asphalt)
+      if(variant){
+        band(4.07,8.05,asphalt)
+        band(8.05,8.34,0x008952)
+      }else band(4.07,8.34,asphalt)
       band(8.34,8.52,white)
       band(8.52,kerbEdge,i%2?(spa?0xffcc18:white):0xf43444)
       let p = point(a, s * 13)
       if(track>=5 && path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<121 && Math.abs(q.y-p.y)<4)) continue
       const end=point(b,s*13), dx=end.x-p.x, dz=end.z-p.z, dy=end.y-p.y
       box((p.x+end.x)/2,(p.y+end.y)/2+.39,(p.z+end.z)/2,
-          Math.hypot(dx,dy,dz)+.12,1.08,.45,spa?(i%10<5?0xe42d30:0xffcb16):i%6<3?white:monaco?0xd9203a:0x263457,
+          Math.hypot(dx,dy,dz)+.12,1.08,.45,monza?([0x008952,white,0xd7162e][Math.floor(i/4)%3]):spa?(i%10<5?0xe42d30:0xffcb16):i%6<3?white:monaco?0xd9203a:0x263457,
           Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dz,dx))
       if(monaco){
         if(i%2===0)box(p.x,p.y+2.35,p.z,.15,3,.15,0x3c4656)
@@ -686,12 +693,12 @@ function circuit() {
             half * s * 0.68,
           )
         }
-      } else if (i % 15 === 0) {
+      } else if (!monza && i % 15 === 0) {
         box(p.x, p.y+2.4, p.z, 0.14, 4.8, 0.14, black)
         box(p.x, p.y+3.8, p.z, 0.28, 2.4, 1.15, i % 2 ? 0xff2855 : 0xffdc27, 0, a.h)
         box(p.x, p.y+4, p.z, 0.31, 0.48, 1.17, white, 0, a.h)
       }
-      if (!spa && i % 7 === 0 && !(track===4 && a.x<140 && a.x>-260 && Math.abs(a.z)<1)) {
+      if (!monza && !spa && i % 7 === 0 && !(track===4 && a.x<140 && a.x>-260 && Math.abs(a.z)<1)) {
         p = point(a, s * (19 + 8 * sin(i)))
         if(path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<225))continue
         let h = 5 + 3 * cos(i)
@@ -717,7 +724,7 @@ function circuit() {
           )
       }
     }
-    if (!spa && !monaco && i % 16 === 0) {
+    if (!monza && !spa && !monaco && i % 16 === 0) {
       let p = point(a, -70),
         h = 25 + 24 * sin(i)
       if (path.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 48)) continue
@@ -746,10 +753,11 @@ function circuit() {
   for (let j = -9; j <= 9; j++)
     box(0, 8, j, 1.04, 1, 1, j % 2 ? white : 0xffba24)
   world = finish()
+  animateCrowd=attachMonza?.(world)
   if(spa)spaSigns(world,at)
   if(monaco)monacoSigns(world,at)
   scene.add(world)
-  scene.fog = spa ? new T.Fog(0xadd4ee,105,535) : new T.Fog([0xffcec1, 0xffdb94, 0xbcecff][theme], 55, 265)
+  scene.fog = monza ? new T.Fog(0xd2e6f5,90,430) : spa ? new T.Fog(0xadd4ee,105,535) : new T.Fog([0xffcec1, 0xffdb94, 0xbcecff][theme], 55, 265)
   document.body.style.background =
     "linear-gradient(" +
     [
@@ -793,6 +801,7 @@ async function start() {
   try {
     audio ??= new AudioContext()
     audio.resume()
+    if(track===7 && cfg.sound)crowdAudio=tifosiSound(audio)
     if (!osc) {
       osc = audio.createOscillator()
       gain = audio.createGain()
@@ -896,7 +905,7 @@ function update(dt) {
   me.k = clamp(me.k + dt * (boosting ? -27 : keys.brake && me.speed>0 ? 13 : 1.6), 0, 100)
   const max = 78 + cfg.setup * 5 + (boosting ? 22 : 0)
   me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},frontOff(me,roadMesh),max,dt)
-  if(hilly() && me.speed!==0){
+  if(me.speed!==0){
     const gravity=9.81*gradeAt(me.d)*cos(me.h-at(me.d).h)
     me.speed=Math.sign(me.speed)*Math.max(0,Math.abs(me.speed)-Math.sign(me.speed)*gravity*dt)
   }
@@ -919,7 +928,7 @@ function update(dt) {
       )
     }
     const aiTime=dt*rivalPace[cfg.level]
-    r.speed=rivalSpeed(r.speed,r.id,curve,hilly()?gradeAt(r.d):0,aiTime)
+    r.speed=rivalSpeed(r.speed,r.id,curve,gradeAt(r.d),aiTime)
     r.d+=aiTime*r.speed
     r.l+=(3.6*sin(time*rivalPace[cfg.level]*.45+r.id*4)-r.l)*aiTime*.6
     if (Math.abs(r.d - me.d) < 4.85 && Math.abs(r.l - me.l) < 2.13) {
@@ -974,6 +983,8 @@ function frame(now) {
   cam.lookAt(me.x - 10 * cos(me.h), 0.53+at(me.d+10).y, me.z + 10 * sin(me.h))
   }
   $("#recover").hidden = !frontOff(me,roadMesh)
+  animateCrowd?.(time-count)
+  crowdAudio?.update(me.d%length,time)
   $("#lap").textContent=Math.min(3,me.laps.length+1)+"/3"
   const previous=me.laps.at(-1)
   $("#timer").textContent=fmt(time-(previous?.end??0))
@@ -995,6 +1006,7 @@ function stop() {
   paused = true
   keys = {}
   if (gain) gain.gain.value = 0
+  crowdAudio?.mute()
 }
 function pause() {
   stop()
@@ -1096,6 +1108,9 @@ function home() {
   dispose(onboardCar)
   model.visible=true
   model.rotation.z=0
+  crowdAudio?.dispose()
+  crowdAudio=null
+  animateCrowd=null
   dispose(world)
   rivals.forEach((r) => dispose(r.m))
   model.position.set(0, 0, 0)
