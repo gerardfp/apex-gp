@@ -15,3 +15,7 @@ Pruebas con `node steering.test.mjs`, `node lap.test.mjs` y, con el servidor act
 Juego independiente. Trazados aproximados a partir de [f1-circuits de Tomislav Bacinger](https://github.com/bacinger/f1-circuits) bajo licencia MIT. Gráficos con Three.js y fuentes Barlow y Barlow Condensed. Se incluyen sus licencias.
 
 La cámara superior del cockpit está activa por defecto. Puedes cambiar de cámara y recalibrar la dirección en Pausa.
+
+## Prueba local de elevación
+
+En Montmeló elige **Con desnivel** o **Plano** antes de la salida. Los récords se guardan por separado. El perfil usa 931 muestras del [MDT05 del IGN de España](https://www.idee.es/web/idee/segun-tema-inspire), transformadas y suavizadas con dos pasadas de media móvil circular de nueve puntos. Es una aproximación del terreno sin peraltes. El modelo visual del entorno se genera a partir del eje del circuito. Ejecuta `node elevation.test.mjs` para comprobar el cierre de la vuelta y las pendientes.

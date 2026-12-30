@@ -29,6 +29,8 @@ const assert = require("node:assert")
       "#next",
       "#quick",
       "#t4",
+      "#flat",
+      "#hills",
       "#start",
       "#pause",
       "#resume",

@@ -1,3 +1,4 @@
+import {elevation} from "./montmelo.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
 import { readWheel, drive, locate, pedalSpeed } from "./steering.mjs"
@@ -29,6 +30,7 @@ let cfg = {
   sound: true,
   sens: 2,
   cockpit:true,
+  hills:true,
   seasons: {},
   best: {},
 }
@@ -426,7 +428,7 @@ function chooseTrack(){
  const pages=9
  const ids=page===8?[3,0,1,2]:Array.from({length:5},(_,i)=>4+page*5+i)
  panel.innerHTML='<h1>Circuitos</h1><div class="row pagination"><button id="prev">❮</button><span>'+ (page===8?"Originales":"F1 · "+(1+5*page)+"–"+(5+5*page)+" de 40")+'</span><button id="more">❯</button></div>'+
- ids.map(i=>`<button id="t${i}" class="track">${preview(i)}<span>${tracks[i]}</span><small>${fmt(cfg.best[cfg.level+"-"+i])}</small></button>`).join("")+btn("back","‹ Volver","wide")
+ ids.map(i=>`<button id="t${i}" class="track">${preview(i)}<span>${tracks[i]}</span><small>${fmt(cfg.best[recordKey(i)])}</small></button>`).join("")+btn("back","‹ Volver","wide")
  ids.forEach(i=>$("#t"+i).onclick=()=>brief(i))
  $("#prev").onclick=()=>{page=(page+pages-1)%pages;chooseTrack()}
  $("#more").onclick=()=>{page=(page+1)%pages;chooseTrack()}
@@ -449,10 +451,22 @@ function fmt(t) {
     ? Math.floor(t / 60) + ":" + (t % 60).toFixed(2).padStart(5, "0")
     : "--:--"
 }
+function recordKey(i){return cfg.level+"-"+i+(i===4 && cfg.hills?"-hills":"")}
+function hilly(){return track===4 && cfg.hills}
+function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
   panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   $("#back").onclick = season?modes:chooseTrack
+  if(i===4){
+    $("#start").insertAdjacentHTML("beforebegin",'<div class="row"><button id="hills">Con desnivel</button><button id="flat">Plano</button></div>')
+    for(const choice of ["hills","flat"]){
+      const on=choice==="hills"
+      const button=$("#"+choice)
+      button.classList.toggle("on",cfg.hills===on)
+      button.onclick=()=>{cfg.hills=on;save();brief(i)}
+    }
+  }
   $("#start").onclick = start
 }
 function icon() {
@@ -551,6 +565,7 @@ function circuit() {
     p.h = Math.atan2(v.z, -v.x)
     return p
   })
+  if(hilly())path.forEach((p,i)=>p.y=elevation(i/2048))
   createMap()
   if(tracks[track]==="Suzuka"){
     path.forEach((p,i)=>{
@@ -560,7 +575,23 @@ function circuit() {
   let { add, box, finish } = builder(),
     n = Math.ceil(length / 5),
     ground = [0x37b590, 0xf29855, 0x68bb52][theme]
-  add(new T.PlaneGeometry(8000,8000,64,64),ground,0,-.08,0,0,0,-PI/2)
+  if(hilly()){
+    // Coarse terrain fitted once, below the continuous grass shoulders.
+    const terrain=new T.PlaneGeometry(1800,1200,120,80)
+    terrain.rotateX(-PI/2).translate(-200,0,-190)
+    const pos=terrain.attributes.position
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),z=pos.getZ(i)
+      let best=Infinity,y=0
+      for(let j=0;j<2048;j+=4){
+        const q=path[j],dist=(x-q.x)**2+(z-q.z)**2
+        if(dist<best){best=dist;y=q.y}
+      }
+      pos.setY(i,y-1.6)
+    }
+    terrain.computeVertexNormals()
+    add(terrain,ground,0,0,0)
+  }else add(new T.PlaneGeometry(8000,8000,64,64),ground,0,-.08,0,0,0,-PI/2)
   if(track===4){
     // Pit lane and grandstand along the main straight.
     box(-60,0,-22,380,.03,18,0x55586b)
@@ -581,17 +612,22 @@ function circuit() {
   for (let i = 0; i < n; i++) {
     let a = at((length * i) / n),
       b = at((length * (i + 1)) / n)
-    function strip(l, r, c, y = 0) {
+    function strip(l, r, c, y = 0, dropL=0, dropR=0) {
       let g = new T.BufferGeometry().setFromPoints([
-        point(a, l),
-        point(b, r),
-        point(b, l),
-        point(a, l),
-        point(a, r),
-        point(b, r),
+        point(a, l, -dropL),
+        point(b, r, -dropR),
+        point(b, l, -dropL),
+        point(a, l, -dropL),
+        point(a, r, -dropR),
+        point(b, r, -dropR),
       ])
       g.computeVertexNormals()
       add(g, c, 0, y, 0)
+    }
+    if(hilly()){
+      strip(-19,19,ground,-.06)
+      strip(-32,-19,ground,-.06,5,0)
+      strip(19,32,ground,-.06,0,5)
     }
     strip(-9, 9, 0x414458)
     for (let s of [-1, 1]) {
@@ -600,16 +636,16 @@ function circuit() {
       if (i % 3 === 0) strip(s * 4 - 0.07, s * 4 + 0.07, 0xababbb, 0.012)
       let p = point(a, s * 13)
       if(track>=5 && path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<121 && Math.abs(q.y-p.y)<4)) continue
-      box(p.x, p.y+0.43, p.z, 5.7, 0.95, 0.45, i % 6 < 3 ? white : 0x263457, 0, a.h)
-      if(p.y>0)continue
+      box(p.x, p.y+0.43, p.z, 5.7, 0.95, 0.45, i % 6 < 3 ? white : 0x263457, -Math.atan2(b.y-a.y,length/n), a.h)
+      if(p.y>0 && !hilly())continue
       const ahead = diff(at((length * i) / n + 18).h - a.h)
       if (i % 2 === 0 && ahead * s > 0.21) {
         // Black and yellow chevrons along the outside barrier.
-        box(p.x, 1.85, p.z, 0.18, 2, 2.7, black, 0, a.h)
+        box(p.x, p.y+1.85, p.z, 0.18, 2, 2.7, black, 0, a.h)
         for (const half of [-1, 1]) {
           box(
             p.x + 0.14 * cos(a.h),
-            1.85 + half * 0.39,
+            p.y+1.85 + half * 0.39,
             p.z - 0.14 * sin(a.h),
             0.12,
             0.32,
@@ -621,15 +657,15 @@ function circuit() {
           )
         }
       } else if (i % 15 === 0) {
-        box(p.x, 2.4, p.z, 0.14, 4.8, 0.14, black)
-        box(p.x, 3.8, p.z, 0.28, 2.4, 1.15, i % 2 ? 0xff2855 : 0xffdc27, 0, a.h)
-        box(p.x, 4, p.z, 0.31, 0.48, 1.17, white, 0, a.h)
+        box(p.x, p.y+2.4, p.z, 0.14, 4.8, 0.14, black)
+        box(p.x, p.y+3.8, p.z, 0.28, 2.4, 1.15, i % 2 ? 0xff2855 : 0xffdc27, 0, a.h)
+        box(p.x, p.y+4, p.z, 0.31, 0.48, 1.17, white, 0, a.h)
       }
       if (i % 7 === 0 && !(track===4 && a.x<140 && a.x>-260 && Math.abs(a.z)<1)) {
         p = point(a, s * (19 + 8 * sin(i)))
         if(path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<225))continue
         let h = 5 + 3 * cos(i)
-        box(p.x, h / 2, p.z, 0.52, h, 0.52, 0x754035)
+        box(p.x, p.y+h / 2, p.z, 0.52, h, 0.52, 0x754035)
         if (track === 0)
           for (let k = 0; k < 6; k++)
             add(
@@ -646,7 +682,7 @@ function circuit() {
             new T.ConeGeometry(2.6, h + 3, 6),
             track === 1 ? 0xc85530 : 0x006246,
             p.x,
-            h * 0.84,
+            p.y+h * 0.84,
             p.z,
           )
       }
@@ -659,7 +695,7 @@ function circuit() {
         new T.ConeGeometry(31, h + 20, 7),
         [0x6463a1, 0xb74732, 0x5377a0][theme],
         p.x,
-        h / 2,
+        p.y+h / 2,
         p.z,
       )
     }
@@ -818,6 +854,10 @@ function update(dt) {
   me.k = clamp(me.k + dt * (boosting ? -27 : keys.brake && me.speed>0 ? 13 : 1.6), 0, 100)
   const max = 78 + cfg.setup * 5 + (boosting ? 22 : 0)
   me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},Math.abs(me.l)>8.5,max,dt)
+  if(hilly() && me.speed!==0){
+    const gravity=9.81*gradeAt(me.d)*cos(me.h-at(me.d).h)
+    me.speed=Math.sign(me.speed)*Math.max(0,Math.abs(me.speed)-Math.sign(me.speed)*gravity*dt)
+  }
   me.profile=cfg.sens
   const {x,z,h,l,d}=me
   drive(me,steer,cfg.setup,dt)
@@ -841,6 +881,7 @@ function update(dt) {
       r.speed - 28 * dt,
       r.speed + (10 + cfg.level * 2) * dt,
     )
+    if(hilly()) r.speed=Math.max(0,r.speed-9.81*gradeAt(r.d)*dt)
     r.d += dt * r.speed
     r.l += (3.6 * sin(time * 0.45 + r.id * 4) - r.l) * dt * 0.6
     if (Math.abs(r.d - me.d) < 4.85 && Math.abs(r.l - me.l) < 2.13) {
@@ -866,6 +907,7 @@ function frame(now) {
     }
   for (let r of [me, ...rivals]) {
     let p = at(r.d)
+    r.m.rotation.z=-Math.atan(gradeAt(r.d)*(r===me?cos(me.h-p.h):1))
     mapDots[r.id].setAttribute("cx",p.x)
     mapDots[r.id].setAttribute("cy",p.z)
     if (r === me) {
@@ -883,7 +925,7 @@ function frame(now) {
     const gear=Math.min(8,1+Math.floor(Math.abs(me.speed)/11))
     const mask=[0,6,91,79,102,109,125,7,127][gear]
     steeringWheel.children.forEach((segment,i)=>segment.visible=!!(mask&(1<<i)))
-    const grade=(at(me.d+3).y-at(me.d-3).y)/6
+    const grade=gradeAt(me.d,8)*cos(me.h-at(me.d).h)
     onboardCar.rotation.z=-grade
     const y=model.position.y+1.47
     cam.position.set(me.x+.74*cos(me.h),y-.74*grade,me.z-.74*sin(me.h))
@@ -954,7 +996,7 @@ function finishRace() {
   stop()
   let order = [me, ...rivals].sort((a, b) => b.d - a.d),
     rank = order.indexOf(me) + 1,
-    key = cfg.level + "-" + track
+    key = recordKey(track)
   cfg.best[key] = Math.min(cfg.best[key] || Infinity, time)
   let title = rank + "º puesto",
     body = tracks[track] + " · " + fmt(time)
