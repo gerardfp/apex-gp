@@ -13,3 +13,5 @@ Pruebas con `node steering.test.mjs`, `node lap.test.mjs` y, con el servidor act
 ## Créditos
 
 Juego independiente. Trazados aproximados a partir de [f1-circuits de Tomislav Bacinger](https://github.com/bacinger/f1-circuits) bajo licencia MIT. Gráficos con Three.js y fuentes Barlow y Barlow Condensed. Se incluyen sus licencias.
+
+La cámara superior del cockpit está activa por defecto. Puedes cambiar de cámara y recalibrar la dirección en Pausa.

@@ -28,6 +28,7 @@ let cfg = {
   level: 0,
   sound: true,
   sens: 2,
+  cockpit:true,
   seasons: {},
   best: {},
 }
@@ -121,7 +122,7 @@ function builder() {
       ),
   }
 }
-function car(c, detail = true) {
+function car(c, detail = true, onboard=false) {
   let { add, box, finish } = builder()
   function hull(rows, color) {
     let verts = []
@@ -160,6 +161,28 @@ function car(c, detail = true) {
     ],
     c,
   )
+  if(onboard){
+    const halo=[]
+    for(let i=0;i<=24;i++){
+      const a=i*PI/24
+      halo.push(new T.Vector3(.26-.83*sin(a),.78+.22*sin(a),.425*cos(a)))
+    }
+    const arch=new T.CatmullRomCurve3(halo)
+    add(new T.TubeGeometry(arch,28,.044,8,false),0x11182a,0,0,0)
+    add(new T.TubeGeometry(arch,28,.011,5,false),c,0,.039,0)
+    box(-.56,.84,0,.063,.33,.041,black,-.17)
+    box(-.09,.701,0,.95,.05,.6,black)
+    box(-1.28,.65,0,.014,.3,.014,black)
+    for(const side of [-1,1]){
+      box(.13,.655,.36*side,1.32,.19,.175,c)
+      box(.13,.735,.285*side,1.2,.09,.062,dark)
+      box(-.356,.722,.52*side,.106,.102,.268,black)
+      box(-.299,.72,.52*side,.009,.071,.23,0x92d6f7)
+      box(-.293,.705,.52*side,.012,.036,.23,0x415168)
+      box(-.35,.777,.52*side,.134,.021,.27,c)
+      box(-.93,.63,.17*side,.49,.018,.033,white,.16)
+    }
+  } else {
   hull(
     [
       [0.32, 0.56, 0.27, 0.54],
@@ -189,6 +212,7 @@ function car(c, detail = true) {
     0,
     PI / 2,
   )
+  }
   box(-2.39, 0.104, 0, 0.59, 0.075, 2.03, black)
   box(-2.25, 0.182, 0, 0.29, 0.06, 2, c, 0.21)
   box(2.22, 0.93, 0, 0.4, 0.13, 1.85, black, 0.19)
@@ -266,6 +290,45 @@ function car(c, detail = true) {
   shadow.position.y = 0.036
   m.add(shadow)
   return m
+}
+function makeWheel(){
+  const {box,add,finish}=builder()
+  box(0,0,0,.062,.17,.35,0x101324)
+  box(.033,.014,0,.012,.099,.156,0x394966)
+  box(.041,.014,0,.008,.084,.144,0x081326)
+  for(let i=-6;i<=6;i++)
+    box(.036,.077,i*.02,.009,.012,.012,i<0?0x00ff99:i<4?0xff492b:0x56bfff)
+  for(const s of [-1,1]){
+    box(.047,.021,s*.05,.01,.006,.029,0x00f6ff)
+    box(.047,-.006,s*.05,.01,.005,.033,0xffd12b)
+    box(0,0,s*.175,.079,.193,.05,black)
+    for(let j=0;j<3;j++)
+      add(new T.CylinderGeometry(.013,.013,.012,8),[0xff3131,0x00d7fa,0xffe733][j],.039,.042-j*.044,s*.119,PI/2)
+    box(.092,-.102,s*.191,.27,.078,.09,black,-.61)
+    box(.061,-.075,s*.19,.053,.085,.098,0xf0f0f9,-.61)
+    const glove=new T.SphereGeometry(1,10,7).scale(.06,.085,.052)
+    add(glove,0xe7ebff,.034,-.012,s*.184)
+    box(.086,-.015,s*.185,.018,.072,.062,0x29354a)
+    box(.098,-.01,s*.185,.01,.012,.054,0xf94a32)
+    add(new T.SphereGeometry(1,8,6).scale(.031,.047,.021),white,.065,.028,s*.155,.36)
+  }
+  const wheel=finish()
+  // Seven-segment gear indicator, shared unlit material.
+  const led = new T.MeshBasicMaterial({color:0xffffff})
+  for (const [y,z] of [[1,0],[.5,-1],[-.5,-1],[-1,0],[-.5,1],[.5,1],[0,0]]){
+    const segment=new T.Mesh(new T.BoxGeometry(.004,z?.004:.021,z?.022:.004),led)
+    segment.position.set(.049,.014+y*.027,z*.012)
+    wheel.add(segment)
+  }
+  wheel.position.set(-.238,.803,0)
+  return wheel
+}
+let onboardCar, steeringWheel
+function cameraMode(){
+  model.visible=!cfg.cockpit
+  onboardCar.visible=cfg.cockpit
+  cam.fov=cfg.cockpit?62:65
+  cam.updateProjectionMatrix()
 }
 let model,
   angle = 0.66,
@@ -497,7 +560,7 @@ function circuit() {
   let { add, box, finish } = builder(),
     n = Math.ceil(length / 5),
     ground = [0x37b590, 0xf29855, 0x68bb52][theme]
-  box(0, -0.56, 0, 8000, 1, 8000, ground)
+  add(new T.PlaneGeometry(8000,8000,64,64),ground,0,-.08,0,0,0,-PI/2)
   if(track===4){
     // Pit lane and grandstand along the main straight.
     box(-60,0,-22,380,.03,18,0x55586b)
@@ -688,6 +751,11 @@ async function start() {
   cam.fov = 65
   cam.updateProjectionMatrix()
   circuit()
+  onboardCar=car(colors[cfg.color],true,true)
+  steeringWheel=makeWheel()
+  onboardCar.add(steeringWheel)
+  scene.add(onboardCar)
+  cameraMode()
   me = { d: -26, l: 2.6, speed: 0, k: 100, m: model, id: 0 }
   positionCar(2.6)
   $("#recover").hidden = true
@@ -808,8 +876,22 @@ function frame(now) {
       r.m.rotation.y = p.h
     }
   }
+  if(cfg.cockpit){
+    onboardCar.position.copy(model.position)
+    onboardCar.rotation.y=me.h
+    steeringWheel.rotation.x=-me.wheel*1.05
+    const gear=Math.min(8,1+Math.floor(Math.abs(me.speed)/11))
+    const mask=[0,6,91,79,102,109,125,7,127][gear]
+    steeringWheel.children.forEach((segment,i)=>segment.visible=!!(mask&(1<<i)))
+    const grade=(at(me.d+3).y-at(me.d-3).y)/6
+    onboardCar.rotation.z=-grade
+    const y=model.position.y+1.47
+    cam.position.set(me.x+.74*cos(me.h),y-.74*grade,me.z-.74*sin(me.h))
+    cam.lookAt(me.x-9.26*cos(me.h),y-2.02+9.26*grade,me.z+9.26*sin(me.h))
+  }else{
   cam.position.set(me.x + 9 * cos(me.h), 4.2+at(me.d-9).y, me.z - 9 * sin(me.h))
   cam.lookAt(me.x - 10 * cos(me.h), 0.53+at(me.d+10).y, me.z + 10 * sin(me.h))
+  }
   $("#recover").hidden = !me.blocked && Math.abs(me.l)<=8.5
   $("#lap").textContent=clamp(1+Math.floor(me.d/length),1,3)+"/3"
   $("#timer").textContent=fmt(time||0.001)
@@ -835,6 +917,7 @@ function pause() {
   dlg.innerHTML =
     "<h2>Pausa</h2><p>Centra la tablet para recalibrar.</p>" +
     btn("resume", "Reanudar") +
+    btn("camera",cfg.cockpit?"Ver desde atrás":"Ver desde el cockpit","wide")+
     btn("reverse", cfg.reverse ? "Giro invertido" : "Giro normal", "wide") +
 
     btn("exit", "Salir al garaje", "wide")
@@ -845,6 +928,12 @@ function pause() {
     paused = false
     last = performance.now()
     requestAnimationFrame(frame)
+  }
+  $("#camera").onclick=()=>{
+    cfg.cockpit=!cfg.cockpit
+    save()
+    cameraMode()
+    $("#resume").click()
   }
   $("#reverse").onclick = () => {
     cfg.reverse = !cfg.reverse
@@ -912,6 +1001,9 @@ function home() {
   dlg.close()
   racing = false
   window.addEventListener("devicemotion", sensor)
+  dispose(onboardCar)
+  model.visible=true
+  model.rotation.z=0
   dispose(world)
   rivals.forEach((r) => dispose(r.m))
   model.position.set(0, 0, 0)
