@@ -325,3 +325,5 @@ center {
 .pedal:active{background:#ffde3277;color:white}
 #split{position:absolute;top:3%;left:50%;transform:translateX(-50%);border-radius:.5em;background:#11182bdd;color:var(--y);font:4vh race;padding:.22em .75em;pointer-events:none}
 .splits{display:flex;justify-content:space-around;gap:.45em;font-size:.86em;margin-top:1em}
+dialog:has(#restart){font-size:min(2.25vh,18px);padding:1.55em}
+dialog:has(#restart) button{margin-top:.65em;min-height:2.55em}

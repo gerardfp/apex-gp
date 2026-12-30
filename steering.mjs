@@ -63,16 +63,49 @@ export function pedalSpeed(v, keys, grass, max, dt) {
   return Math.sign(v)*Math.max(0,Math.abs(v)-(grass?24:7)*dt)
 }
 
-// Front tyre centres in car-local metres, matching car() in game.js.
-// Project each independently so the outside tyre can cross the edge first.
-export function frontOff(car,at){
+// The contact patch spans the whole 39 cm tyre. Clip each road triangle
+// against the patch in car-local coordinates, including the painted kerb.
+export const kerbEdge=9.45
+export function roadEdges(at,length,n){
+  const sections=[]
+  for(let i=0;i<n;i++){
+    const p=at(i*length/n)
+    const x=Math.sin(p.h)*kerbEdge,z=Math.cos(p.h)*kerbEdge
+    sections.push([{x:p.x+x,z:p.z+z},{x:p.x-x,z:p.z-z}])
+  }
+  return {sections,step:length/n}
+}
+function overlaps(a,b,c,side){
+  const w=.195,h=.1
+  if(Math.min(a.x,b.x,c.x)>h || Math.max(a.x,b.x,c.x)<-h ||
+     Math.min(a.z,b.z,c.z)>side+w || Math.max(a.z,b.z,c.z)<side-w)return false
+  function separated(p,q,r){
+    const x=q.z-p.z,z=p.x-q.x
+    const radius=h*Math.abs(x)+w*Math.abs(z)
+    const u=p.x*x+(p.z-side)*z,v=r.x*x+(r.z-side)*z
+    return Math.min(u,v)>radius || Math.max(u,v)<-radius
+  }
+  return !separated(a,b,c)&&!separated(b,c,a)&&!separated(c,a,b)
+}
+export function frontOff(car,{sections,step}){
   const c=Math.cos(car.h),s=Math.sin(car.h)
-  for(const z of [-.87,.87]){
-    const tyre={x:car.x-1.59*c+z*s,z:car.z+1.59*s+z*c,d:car.d}
-    locate(tyre,at)
-    if(Math.abs(tyre.l)<=8.5) return false
+  const local=p=>({x:(p.x-car.x)*c-(p.z-car.z)*s+1.59,z:(p.x-car.x)*s+(p.z-car.z)*c})
+  const n=sections.length,i=Math.floor(car.d/step)
+  const section=j=>sections[(j%n+n)%n]
+  // Keep the search local so a neighbouring lane or an overpass cannot count.
+  for(const offset of [0,1,-1,2,-2]){
+    const start=section(i+offset),end=section(i+offset+1)
+    const a=local(start[0]),b=local(start[1]),d=local(end[0]),e=local(end[1])
+    for(const z of [-.87,.87])if(overlaps(a,e,d,z)||overlaps(a,b,e,z))return false
   }
   return true
+}
+
+// Scale the old professional driver's simulation clock, including braking.
+export const rivalPace=[1,1.45,1.9]
+export function rivalSpeed(v,id,curve,grade,dt){
+  const target=(74-id*1.52)/(1+curve*2.4)
+  return Math.max(0,Math.min(v+14*dt,Math.max(v-28*dt,target))-9.81*grade*dt)
 }
 export function crossLine(laps,before,after,length,time,dt){
   const line=(laps.length+1)*length

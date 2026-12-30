@@ -26,4 +26,6 @@ Los 44 trazados permiten comparar el perfil estimado y la variante plana. El per
 
 Mónaco tiene un perfil de diseño propio. Usa referencias de la [altimetría del recorrido](https://www.plotaroute.com/mobile/routeprofile/2999640?init=stats) y una interpolación suave por sectores para pasar bajo el hotel. El trazado se ha rotado para alinear la salida con el bulevar Albert I. Las cuatro pistas originales tienen perfiles ficticios. Todas las elevaciones son aproximaciones para el juego.
 
-El límite de pista para la penalización es la línea blanca. Se comprueba el centro de contacto de cada rueda delantera. Solo se aplica resistencia fuera de pista cuando ambas quedan fuera. Al pasar por meta se muestra el parcial durante seis segundos. Los tres tiempos aparecen juntos al final.
+El piano cuenta como pista. Se comprueba la huella de cada neumático delantero contra la superficie de la pista. La penalización y el aviso solo se activan al perder contacto con las dos ruedas delanteras. Al pasar por meta se muestra el parcial durante seis segundos. Los tres tiempos aparecen juntos al final.
+
+En pausa puedes reiniciar la carrera sin perder los puntos de los grandes premios anteriores. El ritmo del antiguo nivel profesional corresponde a Fácil. Intermedio y Profesional multiplican ese ritmo por 1,45 y 1,90. Ejecuta `node rivals.test.mjs` para comprobar los tiempos en cuatro circuitos. En Loews se ha adaptado la separación entre tramos para que el muro de contención no invada la calzada.

@@ -39,17 +39,27 @@ for(const grass of [true,false]){
  for(let i=0;i<120;i++) v=pedalSpeed(v,{},grass,80,1/60)
  assert.equal(Math.abs(v),0)
 }
-import {frontOff,crossLine} from './steering.mjs'
-const straight=d=>({x:-d,z:0,h:0})
+import {frontOff,crossLine,roadEdges,rivalPace,rivalSpeed} from './steering.mjs'
+const straight=roadEdges(d=>({x:-d,z:0,h:0}),100,20)
 for(const sign of [-1,1]){
-  const car={x:0,z:9.3*sign,h:0,d:0}
-  assert.equal(frontOff(car,straight),false)
-  car.z=9.4*sign
+  const car={x:-50,z:9.3*sign,h:0,d:50}
+  for(const z of [9.3,10.25,10.51]){
+    car.z=sign*z
+    assert.equal(frontOff(car,straight),false)
+    assert.equal(pedalSpeed(60,{gas:true},frontOff(car,straight),83,.016),60.256)
+  }
+  car.z=10.52*sign
   assert.equal(frontOff(car,straight),true)
   car.z=8*sign;car.h=sign*Math.PI/2
   assert.equal(frontOff(car,straight),true)
   car.h*=-1
   assert.equal(frontOff(car,straight),false)
+}
+for(const id of [1,2,3,4,5]){
+  const speeds=rivalPace.map(scale=>rivalSpeed(75,id,0,0,1)*scale)
+  assert.equal(speeds[0],74-id*1.52)
+  assert.equal(speeds[1],1.45*speeds[0])
+  assert.equal(speeds[2],1.9*speeds[0])
 }
 const laps=[]
 crossLine(laps,99,101,100,11,2)

@@ -2,7 +2,7 @@ import {monacoScenery,monacoSigns} from "./monaco.mjs"
 import {height,hasRelief,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
-import { readWheel, drive, locate, pedalSpeed, frontOff, crossLine } from "./steering.mjs"
+import { readWheel, drive, locate, pedalSpeed, frontOff, roadEdges, kerbEdge, rivalPace, rivalSpeed, crossLine } from "./steering.mjs"
 import * as T from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 const $ = (s) => document.querySelector(s),
@@ -538,6 +538,7 @@ function diff(x) {
 function point(p, l, y = 0) {
   return new T.Vector3(p.x - sin(p.h) * l, y+p.y, p.z - cos(p.h) * l)
 }
+let roadMesh,frameId
 let mapDots
 function createMap() {
   const map = $("#map")
@@ -578,6 +579,7 @@ function circuit() {
   let { add, box, finish } = builder(),
     n = Math.ceil(length / 5),
     ground = monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
+  roadMesh=roadEdges(at,length,n)
   if(monaco){
     monacoScenery({box,add,at,point,path,length})
   }else if(hilly()){
@@ -648,7 +650,7 @@ function circuit() {
       band(3.93,4.07,dash)
       band(4.07,8.34,asphalt)
       band(8.34,8.52,white)
-      band(8.52,9.45,i%2?white:0xf43444)
+      band(8.52,kerbEdge,i%2?white:0xf43444)
       let p = point(a, s * 13)
       if(track>=5 && path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<121 && Math.abs(q.y-p.y)<4)) continue
       const end=point(b,s*13), dx=end.x-p.x, dz=end.z-p.z, dy=end.y-p.y
@@ -816,15 +818,24 @@ async function start() {
   onboardCar.add(steeringWheel)
   scene.add(onboardCar)
   cameraMode()
-  me = { d: -26, l: 2.6, speed: 0, k: 100, m: model, id: 0 }
-  positionCar(2.6)
-  $("#recover").hidden = true
   rivals = names.slice(1).map((_, i) => {
     let m = car(colors[(cfg.color + i + 1) % 7], false)
     scene.add(m)
-    return { id: i + 1, d: -5 - i * 4, l: i % 2 ? 2.6 : -2.6, speed: 0, m }
+    return { id:i+1,m }
   })
-  me.laps=[]
+  resetGrid()
+}
+function resetGrid(){
+  cancelAnimationFrame(frameId)
+  keys={}
+  neutral=null
+  tilt=0
+  paused=false
+  me={d:-26,k:100,m:model,id:0,laps:[]}
+  positionCar(2.6)
+  rivals.forEach((r,i)=>Object.assign(r,{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,finish:null}))
+  $("#recover").hidden=true
+  $("#split").textContent=""
   time = 0
   count = 3
   last = performance.now()
@@ -878,7 +889,7 @@ function update(dt) {
   const boosting = keys.boost && me.k > 0 && !keys.brake && me.speed>=0
   me.k = clamp(me.k + dt * (boosting ? -27 : keys.brake && me.speed>0 ? 13 : 1.6), 0, 100)
   const max = 78 + cfg.setup * 5 + (boosting ? 22 : 0)
-  me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},frontOff(me,at),max,dt)
+  me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},frontOff(me,roadMesh),max,dt)
   if(hilly() && me.speed!==0){
     const gravity=9.81*gradeAt(me.d)*cos(me.h-at(me.d).h)
     me.speed=Math.sign(me.speed)*Math.max(0,Math.abs(me.speed)-Math.sign(me.speed)*gravity*dt)
@@ -901,15 +912,10 @@ function update(dt) {
           (1 - dist / 150),
       )
     }
-    let goal = ([40, 55, 74][cfg.level] - r.id * 1.52) / (1 + curve * 2.4)
-    r.speed = clamp(
-      goal,
-      r.speed - 28 * dt,
-      r.speed + (10 + cfg.level * 2) * dt,
-    )
-    if(hilly()) r.speed=Math.max(0,r.speed-9.81*gradeAt(r.d)*dt)
-    r.d += dt * r.speed
-    r.l += (3.6 * sin(time * 0.45 + r.id * 4) - r.l) * dt * 0.6
+    const aiTime=dt*rivalPace[cfg.level]
+    r.speed=rivalSpeed(r.speed,r.id,curve,hilly()?gradeAt(r.d):0,aiTime)
+    r.d+=aiTime*r.speed
+    r.l+=(3.6*sin(time*rivalPace[cfg.level]*.45+r.id*4)-r.l)*aiTime*.6
     if (Math.abs(r.d - me.d) < 4.85 && Math.abs(r.l - me.l) < 2.13) {
       r.l = clamp(me.l + (me.l > r.l ? -2.3 : 2.3), -8, 8)
       me.speed *= 0.85
@@ -960,7 +966,7 @@ function frame(now) {
   cam.position.set(me.x + 9 * cos(me.h), 4.2+at(me.d-9).y, me.z - 9 * sin(me.h))
   cam.lookAt(me.x - 10 * cos(me.h), 0.53+at(me.d+10).y, me.z + 10 * sin(me.h))
   }
-  $("#recover").hidden = !frontOff(me,at)
+  $("#recover").hidden = !frontOff(me,roadMesh)
   $("#lap").textContent=Math.min(3,me.laps.length+1)+"/3"
   const previous=me.laps.at(-1)
   $("#timer").textContent=fmt(time-(previous?.end??0))
@@ -976,7 +982,7 @@ function frame(now) {
   }
   render()
   if (me.d >= length * 3) finishRace()
-  else requestAnimationFrame(frame)
+  else frameId=requestAnimationFrame(frame)
 }
 function stop() {
   paused = true
@@ -988,17 +994,19 @@ function pause() {
   dlg.innerHTML =
     "<h2>Pausa</h2><p>Centra la tablet para recalibrar.</p>" +
     btn("resume", "Reanudar") +
+    btn("restart", "Reiniciar carrera","wide") +
     btn("camera",cfg.cockpit?"Ver desde atrás":"Ver desde el cockpit","wide")+
     btn("reverse", cfg.reverse ? "Giro invertido" : "Giro normal", "wide") +
 
     btn("exit", "Salir al garaje", "wide")
+  $("#restart").onclick=()=>{dlg.close();resetGrid()}
   $("#resume").onclick = () => {
     dlg.close()
     neutral = null
     tilt = 0
     paused = false
     last = performance.now()
-    requestAnimationFrame(frame)
+    frameId=requestAnimationFrame(frame)
   }
   $("#camera").onclick=()=>{
     cfg.cockpit=!cfg.cockpit

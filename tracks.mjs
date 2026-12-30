@@ -97,3 +97,12 @@ layouts[6] = [...monaco.slice(117),...monaco.slice(0,117)].map(([x,z])=>[
   (x-mx)*Math.cos(direction)+(z-mz)*Math.sin(direction),
   (z-mz)*Math.cos(direction)-(x-mx)*Math.sin(direction)
 ])
+
+// Space the two levels of Loews to fit the game's 18.9 m road and verges.
+// Use a smooth inner radius so the retaining wall cannot fold over itself.
+layouts[6].splice(48,31,
+  [-608,-675],[-618,-686],[-620,-695],[-616,-703],[-607,-709],
+  [-595,-710],[-581,-710],[-570,-712],[-555,-719],[-537,-727],
+  [-518.25,-734],[-510.25,-739],[-505.25,-747],[-505.25,-756],[-510.25,-764],
+  [-518.25,-769],[-529,-769],[-548,-760],[-564,-751],[-575,-746],
+  [-585,-745],[-594,-749],[-599,-758],[-602,-771],[-605,-787],[-608,-802])
