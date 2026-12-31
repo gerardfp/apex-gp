@@ -76,3 +76,9 @@ Los tres perfiles JSON incluyen anchos, muros, pianos, pórticos y referencias d
 ### Interlagos, Red Bull Ring y Ciudad de México
 
 Usa `npm run editor -- interlagos`, `npm run editor -- spielberg` o `npm run editor -- mexico` para revisar las eses de Senna, la horquilla de Remus o el estadio. Cada pista tiene su propio perfil de muros, pianos, frenadas y pórticos. El entorno es una interpretación low poly.
+
+### Melbourne, Shanghái y Baréin
+
+Ejecuta `npm run editor -- melbourne`, `npm run editor -- shanghai` o `npm run editor -- bahrain` para ajustar los perfiles. En Baréin activa Noche para ver la torre iluminada y los focos de la recta.
+
+Los botones Trazada y Espejos responden al contacto de un segundo dedo mientras se mantiene pulsado el acelerador. La prueba de navegador en `smoke.cjs` comprueba ambos botones con dos contactos simultáneos.

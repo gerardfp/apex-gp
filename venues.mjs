@@ -297,3 +297,94 @@ export function mexicoScenery(ctx){
       }
     })
 }
+
+export function melbourneScenery(ctx){
+  return venue(ctx,d=>[green,yellow,green,white][Math.floor(d/24)%4],()=>0x16865a,
+    ({at,point,block,clear,stands,pits,trees})=>{
+      pits(-186,196,1,green)
+      stands(-190,230,-1,[green,yellow,green])
+      for(const [a,b,s] of [[275,405,-1],[960,1100,-1],[1810,1970,-1],[3280,3410,1],[4050,4200,-1],[4630,4760,1]])
+        stands(a,b,s,[green,white,yellow],false)
+      for(const [a,b] of [[480,910],[1290,1780],[2020,3170],[3490,3990],[4850,5050]]){
+        trees(a,b,-1,10)
+        trees(a,b,1,24)
+      }
+      // Sailboats on the infield side of the lake drive.
+      for(let d=2130;d<3230;d+=16){
+        if(!clear(point(at(d),61),54))continue
+        block(d,61,.05,30,1,89,0x2995bd)
+        if(d%96!==18)continue
+        block(d,47,1,10,1.4,3,white)
+        block(d,47,8,.22,14,.22,steel)
+        for(let j=0;j<7;j++)block(d+j*.45,47,14-1.8*j,1+.9*j,1.85,.3,j===4?yellow:white)
+      }
+      for(let d=3490;d<3840;d+=38){
+        if(!clear(point(at(d),-105),40))continue
+        const h=35+20*cos(d)
+        block(d,-105,h/2-3,26,h+9,26,glass)
+        for(let j=5;j<h;j+=5)block(d,-105,j,27,.7,27,white)
+      }
+    })
+}
+
+export function shanghaiScenery(ctx){
+  return venue(ctx,d=>Math.floor(d/32)%2?red:white,()=>0x318e89,
+    ({at,point,add,block,stands,pits,trees,clear})=>{
+      pits(-330,68,1,red)
+      stands(-326,70,-1,[red,white,red])
+      // Twin glazed galleries spanning the main straight.
+      for(const d of [-246,-52]){
+        for(const s of [-1,1])block(d,17*s,10,6,23,3,steel)
+        block(d,0,20,19,7,63,glass)
+        for(const y of [16,20,24])block(d,0,y,20,.75,65,white)
+        for(let i=-30;i<=30;i+=5)block(d+9.6,i,20,.24,7,.35,steel)
+        block(d,0,25,24,.9,69,red)
+      }
+      for(const [a,b,s] of [[170,400,-1],[1090,1260,-1],[2600,2790,1],[4210,4480,-1]]){
+        stands(a,b,s,[red,white,blue],false)
+        // Overlapping parasol roofs.
+        for(let d=a;d<b;d+=18){
+          const p=point(at(d),s*24)
+          if(!clear(p,21))continue
+          block(d,s*24,7,.6,16,.6,steel)
+          add(new T.CylinderGeometry(11,1,3,12),white,p.x,p.y+15,p.z)
+          add(new T.CylinderGeometry(11,11,.4,12),red,p.x,p.y+16.5,p.z)
+        }
+      }
+      trees(1380,2060,-1)
+      trees(2980,4160,1,16)
+    })
+}
+
+export function bahrainScenery(ctx){
+  return venue(ctx,d=>Math.floor(d/32)%2?red:white,
+    d=>d>500&&d<780||d>2430&&d<2700||d>4630&&d<4950?0xc52832:0xe6c28a,
+    ({at,point,add,block,stands,pits,clear})=>{
+      pits(-185,260,1,red)
+      stands(-170,252,-1,[white,red,white])
+      stands(480,710,-1,[red,white,red])
+      stands(1210,1450,-1,[white,red,white])
+      stands(4680,4860,-1,[red,white,red])
+      const p=point(at(315),43)
+      for(let i=0;i<8;i++){
+        const r=11+i*.72,y=p.y+3+i*5
+        add(new T.CylinderGeometry(r,r,6,20),glass,p.x,y,p.z)
+        add(new T.CylinderGeometry(r+2,r+2,.85,20),white,p.x,y+2,p.z)
+        for(let j=0;j<24;j++){
+          const a=j*PI/12
+          block(315+r*cos(a),43+r*sin(a),3+i*5,.7,4,.7,i%2?red:gold,0,true)
+        }
+      }
+      add(new T.ConeGeometry(19,8,20),white,p.x,p.y+46,p.z)
+      for(let d=620;d<4850;d+=57){
+        const l=-87+17*sin(d),q=point(at(d),l)
+        if(clear(q,58))add(new T.ConeGeometry(55,28+12*cos(d),8),d%2?0xc79257:0xe7be82,q.x,q.y-4,q.z)
+      }
+      for(let d=1270;d<2350;d+=28){
+        const q=point(at(d),24)
+        if(!clear(q,19))continue
+        block(d,24,4,.72,12,.72,0x865434)
+        for(let j=0;j<6;j++)add(new T.ConeGeometry(1.45,7,4),0x35794b,q.x,q.y+10,q.z,1.4,j*PI/3)
+      }
+    })
+}

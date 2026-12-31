@@ -65,6 +65,22 @@ const assert = require("node:assert")
     await page.evaluate(()=>document.exitFullscreen())
     await tap("#resume")
     await page.waitForFunction(()=>!!document.fullscreenElement)
+    // Keep the first contact on gas while a second finger toggles each aid.
+    const cdp=await page.context().newCDPSession(page)
+    const touch=(type,...touchPoints)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints})
+    await page.evaluate(()=>document.querySelector("#gas").addEventListener("pointerdown",e=>window.gasPointer=e.pointerId))
+    const pedal={id:1,x:gas.x+gas.width/2,y:gas.y+gas.height/2}
+    for(const id of ["#lineToggle","#mirrorToggle"]){
+      const button=page.locator(id),rect=await button.boundingBox()
+      const before=await button.getAttribute("aria-pressed")
+      await touch("touchStart",pedal)
+      await touch("touchStart",pedal,{id:2,x:rect.x+rect.width/2,y:rect.y+rect.height/2})
+      assert.notEqual(await button.getAttribute("aria-pressed"),before)
+      assert.ok(await page.locator("#gas").evaluate(el=>el.hasPointerCapture(window.gasPointer)))
+      await touch("touchEnd")
+      await tap(id)
+      assert.equal(await button.getAttribute("aria-pressed"),before)
+    }
     await page.keyboard.down("ArrowUp")
     await page.waitForFunction(()=>Number(document.querySelector("#speed").textContent)>5,null,{timeout:20000})
     await page.keyboard.up("ArrowUp")

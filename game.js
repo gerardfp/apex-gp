@@ -1,3 +1,7 @@
+import {melbourneScenery,shanghaiScenery,bahrainScenery} from "./venues.mjs"
+import melbourneProfile from "./melbourne.json"
+import shanghaiProfile from "./shanghai.json"
+import bahrainProfile from "./bahrain.json"
 import {interlagosScenery,spielbergScenery,mexicoScenery} from "./venues.mjs"
 import interlagosProfile from "./interlagos.json"
 import spielbergProfile from "./spielberg.json"
@@ -509,7 +513,7 @@ function selector(key,label,min,max){
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 11 ? "4.309 m · Eses de Senna y subida de Junção. " : i === 18 ? "4.318 m · Remus y curvas de la colina. " : i === 24 ? "4.304 m · Recta principal y Foro Sol. " : i === 22 ? "4.928 m · Marina Bay, puente Anderson y Singapore Flyer. " : i === 9 ? "5.807 m · Las eses, Degner y 130R. " : i === 10 ? "5.891 m · Copse, Maggotts, Becketts y Chapel. " : i === 15 ? "6.175 m · Corniche, curva 13 peraltada y paseo del mar Rojo. " : i === 21 ? "6.003 m · Casco antiguo, subida del castillo y recta del Caspio. " : i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p><button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 12 ? "5.278 m · Albert Park y curvas del lago. " : i === 13 ? "5.451 m · Espiral inicial y horquilla al final de la recta. " : i === 14 ? "5.412 m · Sakhir y torre del desierto. " : i === 11 ? "4.309 m · Eses de Senna y subida de Junção. " : i === 18 ? "4.318 m · Remus y curvas de la colina. " : i === 24 ? "4.304 m · Recta principal y Foro Sol. " : i === 22 ? "4.928 m · Marina Bay, puente Anderson y Singapore Flyer. " : i === 9 ? "5.807 m · Las eses, Degner y 130R. " : i === 10 ? "5.891 m · Copse, Maggotts, Becketts y Chapel. " : i === 15 ? "6.175 m · Corniche, curva 13 peraltada y paseo del mar Rojo. " : i === 21 ? "6.003 m · Casco antiguo, subida del castillo y recta del Caspio. " : i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p><button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   for(const [key,id] of [["night","#night"],["rain","#wet"]]){
     const button=$(id)
     button.setAttribute("aria-pressed",cfg[key])
@@ -611,6 +615,7 @@ function point(p, l, y = 0) {
 }
 let roadMesh,frameId,wallMesh,activeProfile
 const environments={
+  12:[melbourneProfile,melbourneScenery],13:[shanghaiProfile,shanghaiScenery],14:[bahrainProfile,bahrainScenery],
   11:[interlagosProfile,interlagosScenery],18:[spielbergProfile,spielbergScenery],24:[mexicoProfile,mexicoScenery],
   9:[suzukaProfile,suzukaScenery],
   10:[silverstoneProfile,silverstoneScenery],
@@ -639,20 +644,29 @@ function aids(){
   for(const key of ["line","mirror"]){
     const button=$("#"+key+"Toggle")
     button.setAttribute("aria-pressed",cfg[key])
-    button.onclick=()=>{
+    const toggle=()=>{
       cfg[key]=!cfg[key]
       aids()
       save()
     }
+    // A secondary touch may never generate a click while a pedal is held.
+    button.onpointerdown=e=>{
+      if(e.button===0){
+        e.preventDefault()
+        toggle()
+      }
+    }
+    button.onclick=e=>{
+      if(e.detail===0)toggle() // Keyboard and assistive activation
+    }
   }
 }
-$("#aids").onpointerdown=e=>e.stopPropagation()
 let lastRain=0
 function circuit() {
   const [profile,scenery]=environments[track]??[]
   activeProfile=profile
   const jeddah=track===15
-  const cityLights=jeddah||track===22
+  const cityLights=jeddah||track===22||track===14
   const monza=track===7
   const spa=track===8
   const monaco=track===6
@@ -680,7 +694,7 @@ function circuit() {
   }
   let { add, box, finish } = builder(),
     n = Math.ceil(length / (profile?2.8:monza?3.5:tracks[track]==="Zandvoort"?2.5:5)),
-    ground = track===22?0x324359:jeddah?0xb7a990:monza?0x659947:spa?0x589345:monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
+    ground = track===14?0xd4ac76:track===22?0x324359:jeddah?0xb7a990:monza?0x659947:spa?0x589345:monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
   roadMesh=roadEdges(at,length,n)
   const custom=scenery?.({profile,at,point,box,add,path,length,n,roadMesh,night:cfg.night})
   wallMesh=custom?.walls
@@ -695,7 +709,7 @@ function circuit() {
     const terrain=new T.PlaneGeometry(cols*step,rows*step,cols,rows)
     terrain.rotateX(-PI/2).translate(left+cols*step/2,0,top+rows*step/2)
     const pos=terrain.attributes.position
-    for(let i=0;i<ys.length;i++)pos.setY(i,cityLights?Math.min(ys[i],-2):ys[i])
+    for(let i=0;i<ys.length;i++)pos.setY(i,cityLights&&track!==14?Math.min(ys[i],-2):ys[i])
     terrain.computeVertexNormals()
     add(terrain,ground,0,0,0)
   }
