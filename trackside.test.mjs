@@ -5,8 +5,9 @@ import {layouts} from "./tracks.mjs"
 import {buildWalls,roadBands,touchesWall,section,kerb} from "./trackside.mjs"
 import {frontOff,roadEdges} from "./steering.mjs"
 
-const profile=JSON.parse(readFileSync(new URL("./montreal.json",import.meta.url)))
-const curve=new T.CatmullRomCurve3(layouts[17].map(([x,z])=>new T.Vector3(x,0,z)),true)
+for(const [id,file] of [[17,"montreal"],[21,"baku"]]){
+const profile=JSON.parse(readFileSync(new URL("./"+file+".json",import.meta.url)))
+const curve=new T.CatmullRomCurve3(layouts[id].map(([x,z])=>new T.Vector3(x,0,z)),true)
 curve.arcLengthDivisions=3000
 const length=curve.getLength(),n=Math.ceil(length/2.8)
 function at(d){
@@ -25,6 +26,18 @@ for(let d=0;d<length;d++){
   assert.equal(touchesWall(car(d,0),walls),false,"wall at "+d)
   assert.equal(frontOff(car(d,0),roadMesh),false,"gap at "+d)
 }
+if(id===21){
+  for(const lap of [-1,0,1,2])for(const side of [-1,1]){
+    const d=2627+lap*length
+    assert.equal(touchesWall(car(d,side*1.5),walls),false)
+    assert.equal(touchesWall(car(d,side*3),walls),true)
+  }
+  for(let d=2490;d<2820;d++){
+    for(const side of [-1,1])assert.equal(touchesWall(car(d,side*2.2),walls),false,"contact "+d)
+  }
+  console.log("Baku OK",length,n)
+  continue
+}
 for(const lap of [-1,0,1,2]){
   const d=4178+lap*length
   assert.equal(touchesWall(car(d,7.7),walls),false)
@@ -36,3 +49,4 @@ assert.equal(kerb(profile,4134,-1),true)
 assert.equal(section(profile,4180).right,9.1)
 assert.equal(frontOff(car(3500,9.35),roadMesh),true)
 console.log("Montreal OK",length,n)
+}

@@ -2,7 +2,7 @@ import * as T from "three"
 
 // Sample the same cross sections as the asphalt. Smooth the apex offsets
 // and propagate braking distances backwards across the start/finish line.
-export function racingLine(at,point,length,n,max,grip){
+export function racingLine(at,point,length,n,max,grip,halfWidth){
   const step=length/n, path=Array.from({length:n},(_,i)=>at(i*step))
   const wrap=i=>(i+n)%n
   const span=Math.round(15/step),approach=Math.round(62/step)
@@ -18,6 +18,7 @@ export function racingLine(at,point,length,n,max,grip){
       return sum/9
     })
   }
+  if(halfWidth)offset=offset.map((v,i)=>v*Math.min(1,(halfWidth(i*step)-2)/4.8))
   const limits=bend.map((_,i)=>{
     let curvature=0
     for(let k=-span;k<=span;k++)curvature+=Math.abs(bend[wrap(i+k)])

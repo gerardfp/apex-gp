@@ -1,5 +1,7 @@
+import bakuProfile from "./baku.json"
+import {bakuScenery} from "./baku.mjs"
 import montrealProfile from "./montreal.json"
-import {touchesWall} from "./trackside.mjs"
+import {touchesWall,section} from "./trackside.mjs"
 import {montrealScenery} from "./montreal.mjs"
 import {initTiming,recordPassage,interval,gapLabel} from "./timing.mjs"
 import {startingGrid} from "./drivers.mjs"
@@ -477,7 +479,7 @@ function selector(key,label,min,max){
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p><button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 21 ? "6.003 m · Casco antiguo, subida del castillo y recta del Caspio. " : i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p><button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   for(const [key,id] of [["night","#night"],["rain","#wet"]]){
     const button=$(id)
     button.setAttribute("aria-pressed",cfg[key])
@@ -611,7 +613,7 @@ function aids(){
 $("#aids").onpointerdown=e=>e.stopPropagation()
 let lastRain=0
 function circuit() {
-  const profile=track===17?montrealProfile:null
+  const profile=track===17?montrealProfile:track===21?bakuProfile:null
   const monza=track===7
   const spa=track===8
   const monaco=track===6
@@ -641,11 +643,11 @@ function circuit() {
     n = Math.ceil(length / (profile?2.8:monza?3.5:tracks[track]==="Zandvoort"?2.5:5)),
     ground = monza?0x659947:spa?0x589345:monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
   roadMesh=roadEdges(at,length,n)
-  const custom=profile?montrealScenery({profile,at,point,box,add,path,length,n,roadMesh}):null
+  const custom=profile?(track===21?bakuScenery:montrealScenery)({profile,at,point,box,add,path,length,n,roadMesh}):null
   wallMesh=custom?.walls
   traction=cfg.rain ? .78 : 1
   const fixtures=[]
-  guide=racingLine(at,point,length,n,topSpeed(cfg.setup),[34,31,28][cfg.setup]*traction)
+  guide=racingLine(at,point,length,n,topSpeed(cfg.setup),[34,31,28][cfg.setup]*traction,track===21?d=>section(profile,d).edge:null)
   aids()
   if(monaco){
     monacoScenery({box,add,at,point,path,length})
@@ -1039,6 +1041,7 @@ function update(dt) {
   } else if(me.speed!==0) me.blocked=false
   recordPassage(me,d,time,dt)
   crossLine(me.laps,d,me.d,length,time,dt,totalLaps)
+  let previousRival
   for (let r of rivals) {
     let curve = 0
     for (let dist = 0; dist < 95; dist += 18) {
@@ -1050,10 +1053,32 @@ function update(dt) {
     }
     r.speed=rivalSpeed(r.speed,cfg.setup,cfg.level,curve,gradeAt(r.d),dt,r.power,traction,track===20?at(r.d).bank:0)
     const before=r.d
+    const lapD=track===21 ? (r.d+length)%length : 0
+    const castle=lapD>2490 && lapD<2820
+    if(lapD>2150 && lapD<2820 && previousRival){
+      const space=previousRival.d-r.d-6
+      r.speed=Math.min(r.speed,Math.max(0,space/dt))
+    }
     r.d+=dt*r.speed
     recordPassage(r,before,time,dt)
     r.l+=(3.6*sin(time*.45+r.id*4)-r.l)*dt*.6
     contact(me,r,time)
+    if(castle){
+      const spread=3.6*Math.max(0,1-Math.min(lapD-2490,2820-lapD)/85)
+      const limit=Math.min(section(bakuProfile,lapD).edge-1.6,spread+.45)
+      r.l=clamp(r.l,-limit,limit)
+      if(Math.abs(r.d-me.d)<4.85 && Math.abs(r.l-me.l)<2.13){
+        r.l=clamp(me.l+(me.l>0?-2.17:2.17),-2.2,2.2)
+      }
+    }
+    if(wallMesh && Math.abs(r.l)>2.1){
+      const p=at(r.d)
+      const probe=point(p,r.l)
+      probe.h=p.h
+      probe.d=r.d
+      if(touchesWall(probe,wallMesh))r.l=Math.sign(r.l)*2
+    }
+    previousRival=r
     if(!r.finish){
       crossLine(r.laps,before,r.d,length,time,dt,totalLaps)
       if(r.laps.length===totalLaps)r.finish=r.laps.at(-1).end

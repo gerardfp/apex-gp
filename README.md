@@ -56,3 +56,7 @@ Ejecuta `npm run editor` y abre el HTML temporal cuya ruta imprime el comando. U
 - `kerbs` contiene inicio, fin y lado. −1 indica izquierda y 1 derecha.
 - `bridges` contiene posición, texto y color de fondo.
 - `braking` contiene la referencia de frenada y lado para los paneles de 150, 100 y 50 metros.
+
+### Bakú
+
+Ejecuta `npm run editor -- baku` para crear la vista local de Bakú. Se abre en la aproximación a la curva 8 y exporta `baku.json`. La calle se estrecha hasta unos 7,6 m libres y los rivales se colocan en fila antes del castillo. El trazado y la elevación usan los datos del juego. La muralla, las fachadas, las torres, los pórticos y las anchuras son aproximaciones low poly inspiradas en la [descripción de F1](https://www.formula1.com/it-IT/latest/article/what-makes-the-azerbaijan-grand-prix-special-and-why-you-should-see-it.2czMvJTBkvIcOOEiDJEtlE) y la [guía del sector 2](https://www.tracktitan.io/post/baku-track-guide-sector-2-f1-2021).

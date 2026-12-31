@@ -96,6 +96,17 @@ export function signage({profile,at,point,box}){
         ctx.fillText(label,mid,51,canvas.width*(w>4 ? .72 : .9))
         if(w>4)for(const x of [70,canvas.width-70]){
           ctx.save();ctx.translate(x,48)
+          if(profile.flag==="AZ"){
+            for(let j=0;j<3;j++){
+              ctx.fillStyle=["#00b8dd","#ee1939","#00a05b"][j]
+              ctx.fillRect(-47,-27+j*18,94,18)
+            }
+            ctx.fillStyle="white"
+            ctx.font="bold 22px sans-serif"
+            ctx.fillText("☾✦",0,2)
+            ctx.restore()
+            continue
+          }
           ctx.beginPath()
           for(const [u,v] of [[0,-37],[9,-18],[18,-23],[14,-3],[29,-13],[28,-4],[39,-3],[31,6],[35,11],[14,20],[17,25],[2,23],[2,36],[-2,36],[-2,23],[-17,25],[-14,20],[-35,11],[-31,6],[-39,-3],[-28,-4],[-29,-13],[-14,-3],[-18,-23],[-9,-18]])ctx.lineTo(u,v)
           ctx.fill();ctx.restore()

@@ -1,6 +1,6 @@
 // Local preview. Uses the same track builder and cockpit camera as a race.
-function editMontreal(){
-  const profile=montrealProfile
+function editTrack(){
+  const profile=EDIT_BAKU?bakuProfile:montrealProfile
   const labels={
     widths:["Metro","Semiancho","Muro izq.","Muro der."],
     kerbs:["Inicio","Fin","Lado"],
@@ -21,14 +21,14 @@ function editMontreal(){
     #studio #status{color:#ffdf32}
     #studio button:hover{background:#354359}
   </style>
-  <div><b>Montréal</b><output id="meter"></output><input id="metres" type="range" min="0" value="4142">
+  <div><b>${EDIT_BAKU?"Bakú":"Montréal"}</b><output id="meter"></output><input id="metres" type="range" min="0" value="4142">
   <button id="aerial">Vista aérea</button><button id="export">Exportar JSON</button></div>
   <div><select id="group"><option value="widths">Pista y muros</option><option value="kerbs">Pianos</option><option value="bridges">Puentes</option><option value="braking">Frenadas</option></select>
   <select id="rowIndex"></select><span id="fields"></span><button id="apply">Aplicar</button><button id="insert">Añadir</button><button id="remove">Quitar</button><output id="status"></output></div>`
   document.body.append(ui)
   const group=$("#group"),row=$("#rowIndex"),slider=$("#metres"),fields=$("#fields")
   let aerial=false
-  track=17
+  track=EDIT_BAKU?21:17
   cfg.cockpit=true
   cfg.line=cfg.mirror=cfg.rain=cfg.night=cfg.sound=false
   racing=true
@@ -87,7 +87,7 @@ function editMontreal(){
     const data=values.map((v,k)=>key==="bridges"&&k>0?v:Number(v))
     const [d,b,c,e]=data
     const invalid=values.some(v=>!v.trim())||d<0||d>=length||
-      (key==="widths"&&(b<6||b>8.5||Math.min(c,e)<b+1.4||Math.max(c,e)>14||i===0&&d!==0&&action==="apply"))||
+      (key==="widths"&&(b<(EDIT_BAKU?3.5:6)||b>8.5||Math.min(c,e)<b+(EDIT_BAKU ? .3 : 1.4)||Math.max(c,e)>14||i===0&&d!==0&&action==="apply"))||
       (key==="kerbs"&&(b<=d||b>length))||
       (action==="remove"&&(list.length===1||key==="widths"&&i===0))
     if(invalid){$("#status").value="Revisa el tramo";return}
@@ -112,10 +112,10 @@ function editMontreal(){
   $("#export").onclick=()=>{
     const a=document.createElement("a")
     a.href=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:"application/json"}))
-    a.download="montreal.json"
+    a.download=EDIT_BAKU?"baku.json":"montreal.json"
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
-  rows(profile.widths.findIndex(r=>r[0]===4143))
+  rows(profile.widths.findIndex(r=>r[0]===(EDIT_BAKU?2575:4143)))
 }
-editMontreal()
+editTrack()
