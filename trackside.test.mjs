@@ -6,7 +6,7 @@ import {layouts} from "./tracks.mjs"
 import {buildWalls,roadBands,touchesWall,section,kerb} from "./trackside.mjs"
 import {frontOff,roadEdges} from "./steering.mjs"
 
-for(const [id,file] of [[15,"jeddah"],[17,"montreal"],[21,"baku"]]){
+for(const [id,file] of [[22,"singapore"],[9,"suzuka"],[10,"silverstone"],[15,"jeddah"],[17,"montreal"],[21,"baku"]]){
 const profile=JSON.parse(readFileSync(new URL("./"+file+".json",import.meta.url)))
 const curve=new T.CatmullRomCurve3(layouts[id].map(([x,z])=>new T.Vector3(x,0,z)),true)
 curve.arcLengthDivisions=3000
@@ -26,6 +26,17 @@ for(let i=0;i<n;i++)road.segment(i,at(i*length/n),at((i+1)*length/n),0)
 for(let d=0;d<length;d++){
   assert.equal(touchesWall(car(d,0),walls),false,"wall at "+d)
   assert.equal(frontOff(car(d,0),roadMesh),false,"gap at "+d)
+}
+if([9,10,22].includes(id)){
+  for(let d=0;d<length;d+=2)for(const l of [-4.4,4.4]){
+    assert.equal(touchesWall(car(d,l),walls),false,file+" wall at "+d+" offset "+l)
+  }
+  const points=curve.getSpacedPoints(2048)
+  for(let i=0;i<2048;i++)for(let j=i+70;j<Math.min(2048,i+2048-70);j++){
+    if(id===9 && Math.abs(i*length/2048-2323)<80 && Math.abs(j*length/2048-4690)<80)continue
+    assert.ok(points[i].distanceToSquared(points[j])>900,file+" overlap "+i+" "+j)
+  }
+  continue
 }
 if(id===15){
   assert.ok(Math.abs(length-6175)<1)

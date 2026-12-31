@@ -31,6 +31,7 @@ function editTrack(){
   track=EDIT_TRACK
   cfg.cockpit=true
   cfg.line=cfg.mirror=cfg.rain=cfg.night=cfg.sound=false
+  cfg.night=track===22
   racing=true
   paused=true
   for(const el of [panel,sky,$("header"),$("footer")])el.hidden=true
@@ -112,10 +113,10 @@ function editTrack(){
   $("#export").onclick=()=>{
     const a=document.createElement("a")
     a.href=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:"application/json"}))
-    a.download=({15:"jeddah",17:"montreal",21:"baku"})[track]+".json"
+    a.download=({22:"singapore",9:"suzuka",10:"silverstone",15:"jeddah",17:"montreal",21:"baku"})[track]+".json"
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
-  rows(profile.widths.findIndex(r=>r[0]===({15:2400,17:4143,21:2575})[track]))
+  rows(profile.widths.findIndex(r=>r[0]===({22:2750,9:2300,10:3540,15:2400,17:4143,21:2575})[track]))
 }
 editTrack()

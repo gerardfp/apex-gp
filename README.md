@@ -66,3 +66,9 @@ Ejecuta `npm run editor -- baku` para crear la vista local de Bakú. Se abre en 
 En Carrera rápida elige Yeda y activa Noche para ver el paseo marítimo y los pórticos iluminados. El peralte de la curva 13 alcanza 12 grados y se aplica a la calzada, el coche y la conducción. Los edificios, rótulos, muros y pianos son interpretaciones low poly de la Corniche, con posiciones ajustadas al trazado del juego.
 
 Ejecuta `npm run editor -- jeddah` para revisar la horquilla o exportar `jeddah.json`. El comando `node trackside.test.mjs` comprueba la separación de tramos paralelos y la holgura de los coches en la pista.
+
+### Singapur, Suzuka y Silverstone
+
+Activa Noche en Singapur para ver la iluminación del puente Anderson y la bahía. El trazado cambia de sentido respecto a versiones anteriores. Suzuka conserva los dos niveles del cruce en ocho. En Silverstone la parrilla pasa a la recta Hamilton. El relieve se ajusta al nuevo origen de cada recorrido.
+
+Los tres perfiles JSON incluyen anchos, muros, pianos, pórticos y referencias de frenada en metros desde meta. Las posiciones y los edificios son aproximaciones low poly. Para revisarlos usa `npm run editor -- singapore`, `npm run editor -- suzuka` o `npm run editor -- silverstone`. La vista inicial se sitúa junto al puente Anderson, el paso inferior o las enlazadas, respectivamente.

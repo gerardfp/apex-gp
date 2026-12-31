@@ -1,0 +1,215 @@
+import * as T from "three"
+import {buildWalls,signage,roadBands} from "./trackside.mjs"
+import {trimLights} from "./jeddah.mjs"
+const {sin,cos,PI}=Math
+const white=0xf4f5ff,red=0xdb1633,blue=0x143986,steel=0x404963,glass=0x195477
+const cyan=0x39e9ff,pink=0xff4aaa,gold=0xffce73
+
+// Most details are boxes sharing one geometry, including lit windows and seats.
+function venue(ctx,paint,runoff,decorate){
+  const lights=trimLights(),signs=signage(ctx)
+  const walls=buildWalls({...ctx,paint})
+  const road=roadBands({...ctx,runoff})
+  const {at,point,box,path}=ctx
+  const clear=(p,r)=>!path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<r*r)
+  function block(d,l,y,w,h,t,c,tilt=0,lit=false){
+    const a=at(d),p=point(a,l,y)
+    if(lit)lights.light(p,w,h,t,a.h,c,tilt)
+    else box(p.x,p.y,p.z,w,h,t,c,tilt,a.h)
+  }
+  function stands(start,end,side,colors,roof=true){
+    for(let d=start;d<end;d+=12){
+      const a=at(d),p=point(a,side*23)
+      if(!clear(p,20))continue
+      for(let j=0;j<9;j++){
+        const l=side*(17+j*1.35)
+        block(d,l,1+j*.9,12.4,1.8,1.5,colors[Math.floor(j/3)])
+        for(let i=-5;i<=5;i+=2){
+          const q=point(a,l,2.2+j*.9)
+          q.x+=cos(a.h)*i;q.z-=sin(a.h)*i
+          lights.light(q,1.32,.8,.68,a.h,[...colors,white,steel][Math.abs(i*3+j+d)%5])
+        }
+      }
+      if(roof){
+        block(d,side*27,6.6,.4,14,.4,steel)
+        block(d,side*23,13.4,12.7,.58,19,white)
+        block(d,side*13.4,13.4,12.35,.42,.18,colors[0],0,true)
+      }
+    }
+  }
+  function pits(start,end,side,color){
+    for(let d=start;d<end;d+=12){
+      block(d,side*24,4.7,12.3,11,15,white)
+      block(d,side*16.4,2,10,4,.28,steel)
+      block(d,side*16.3,7.8,12.1,4.3,.51,glass)
+      block(d,side*16,5.1,12.1,.58,.23,color,0,true)
+      block(d,side*22,10.6,12.3,.55,19,white)
+    }
+  }
+  function trees(start,end,side,step=12){
+    for(let d=start;d<end;d+=step){
+      const p=point(at(d),side*(23+5*sin(d)))
+      if(!clear(p,17))continue
+      const h=7+2*sin(7*d)
+      box(p.x,p.y+h/2-3,p.z,.65,h+6,.65,0x684329)
+      ctx.add(new T.DodecahedronGeometry(h*.56),sin(d)>0?0x267748:0x649042,p.x,p.y+h,p.z)
+    }
+  }
+  // Start slots correspond to the alternating lanes in resetGrid.
+  for(let i=0;i<22;i++){
+    const d=-3-i*4,l=i%2?2.6:-2.6
+    block(d,l,.046,.16,.022,2.8,white)
+    for(const s of [-1,1])block(d-.74,l+s*1.35,.05,1.6,.024,.13,white)
+  }
+  decorate({...ctx,light:lights.light,sign:signs.sign,clear,block,stands,pits,trees})
+  return {walls,road,attach(world){signs.attach(world);lights.attach(world)}}
+}
+
+function wheel({at,point,light,box,add},d,l,r,color){
+  const a=at(d),base=point(a,l),y=base.y+r+7
+  const angle=a.h+PI/2
+  // Local wheel plane faces the approaching cars.
+  const pos=(u,v)=>new T.Vector3(base.x+cos(angle)*u,y+v,base.z-sin(angle)*u)
+  for(const s of [-1,1]){
+    const p=pos(s*r*.22,-(r+9)/2)
+    box(p.x,p.y,p.z,1.6,r+15,2,white,s*.37,angle)
+  }
+  for(const size of [r,r*.94])add(new T.TorusGeometry(size,.52,5,48),white,base.x,y,base.z,0,angle)
+  for(let j=0;j<32;j++){
+    const t=j*PI/16,p=pos(r*cos(t),r*sin(t))
+    light(p,r*.18,.73,1.24,angle,j%2?color:white,t+PI/2)
+    if(j%2===0)light(pos(r*.49*cos(t),r*.49*sin(t)),r,.32,.5,angle,color,t)
+    box(p.x,p.y-1.6,p.z,3.8,2.75,3,j%2?color:steel,0,angle)
+  }
+  add(new T.CylinderGeometry(3,3,4,12),color,base.x,y,base.z,0,angle,PI/2)
+}
+
+export function singaporeScenery(ctx){
+  return venue(ctx,d=>[0x004283,0x611b86,0x128787,0xb81f4e][Math.floor(d/48)%4],()=>0x457087,
+    kit=>{
+      const {at,point,box,light,stands,pits,block,night,clear,trees}=kit
+      pits(-186,174,1,cyan)
+      stands(-180,180,-1,[pink,blue,0x6327ad])
+      stands(1460,1610,1,[blue,red,white])
+      stands(3760,4030,-1,[pink,blue,white],false)
+      trees(650,1360,1,26)
+      trees(1920,2440,-1,22)
+      // Anderson Bridge's pale side arches and diagonal steel bracing.
+      for(const side of [-1,1]){
+        for(let i=0;i<17;i++){
+          const d=2756+5*i,t=PI*(i+.5)/17,h=5+7*sin(t)
+          const l=side*8.15
+          block(d,l,h,5.65,.64,.8,white,-Math.atan(.52*cos(t)))
+          block(d,l,4.35,5.2,.42,.7,white)
+          block(d,l,2.5+h/2,.27,h-4,.36,white)
+          block(d,l,h+.43,5.65,.15,.25,gold,-Math.atan(.52*cos(t)),true)
+          block(d,l,3.25,5.9,.26,.4,white,(i%2?1:-1)*.52)
+        }
+        for(const d of [2754,2840])block(d,side*8.5,3.8,2.1,8.5,2,white)
+      }
+      // Three hotel towers and a continuous cantilevered sky terrace.
+      const a=at(4070),base=point(a,162)
+      a.h-=.75
+      for(let i=-1;i<=1;i++){
+        const x=base.x+50*i*cos(a.h),z=base.z-50*i*sin(a.h)
+        box(x,45,z,34,120,28,glass,0,a.h)
+        for(let j=0;j<24;j++){
+          light(new T.Vector3(x,10+4*j,z),34.4,1.35,28.5,a.h,night?(j%5===0?gold:0x66b2de):0xb7dcff)
+        }
+        for(const s of [-1,1])box(x+s*16*cos(a.h),47,z-s*16*sin(a.h),1.6,115,30,white,0,a.h)
+      }
+      box(base.x,106,base.z,174,6,40,white,0,a.h)
+      light(new T.Vector3(base.x,108,base.z),175,1.6,41,a.h,cyan)
+      for(let i=0;i<9;i++){
+        const p=point(at(3950),70+i*9)
+        if(clear(p,45))box(p.x,-5,p.z,65,.6,12,0x1d7ea1,0,at(3950).h)
+      }
+      wheel(kit,4550,85,43,cyan)
+      for(let d=0;d<4920;d+=43){
+        const p=point(at(d),(d%2?-1:1)*(83+43*sin(d)))
+        if(!clear(p,36)||p.distanceTo(base)<110||d>3780&&d<4670)continue
+        const h=30+Math.round(34*(1+sin(d*1.4)))
+        box(p.x,p.y+h/2-7,p.z,22,h+14,21,night?0x152340:0x40668a)
+        for(let k=4;k<h;k+=4)light(new T.Vector3(p.x,p.y+k,p.z),22.3,1.25,21.3,0,night?[0x4c79a5,0xffd697,0x21385a][(d+k)%3]:0x9ec5de)
+        light(new T.Vector3(p.x,p.y+h,p.z),22.5,1.2,21.5,0,[pink,cyan,gold][d%3])
+      }
+    })
+}
+
+export function suzukaScenery(ctx){
+  return venue(ctx,d=>[white,red,0x268357][Math.floor(d/10)%3],
+    d=>d>5100&&d<5400?0x168958:d>3500&&d<3880||d>2000&&d<2300?0xc2a57a:0x619353,
+    kit=>{
+      const {block,stands,pits,trees,at,point,box,sign}=kit
+      stands(-193,300,-1,[red,white,blue])
+      pits(-196,185,1,red)
+      stands(455,575,-1,[white,red,white],false)
+      stands(848,936,1,[red,white,blue],false)
+      stands(2590,2692,1,[red,white,red],false)
+      stands(5070,5170,-1,[red,white,blue])
+      wheel(kit,5100,-120,36,red)
+      for(const s of [-1,1]){
+        trees(680,1820,s)
+        trees(1860,2210,s)
+        trees(2450,4550,s,11)
+        trees(4840,5010,s)
+      }
+      // The elevated return leg crosses Degner before 130R. Supports stand
+      // outside the lower barriers; the existing deck supplies the underside.
+      for(const s of [-1,1]){
+        for(const d of [2299,2347]){
+          const p=point(at(d),14*s)
+          box(p.x,p.y+3,p.z,2.4,11,2.4,0x9198a3)
+        }
+        block(4690,s*14.8,-.52,58,1.05,.51,red)
+      }
+      sign(2305,0,9.25,17,1.38,"SUZUKA CIRCUIT","#c12030")
+      // Chevron panels outside the hairpin.
+      for(let d=2662;d<=2722;d+=10)sign(d,12,2.35,2.4,1.6,"❮","#ffe138",-.55)
+    })
+}
+
+export function silverstoneScenery(ctx){
+  return venue(ctx,d=>[blue,white,red,white][Math.floor(d/22)%4],
+    d=>d>3480&&d<4150||d>5380&&d<5720?blue:0x5c9849,
+    kit=>{
+      const {at,point,box,block,stands,pits,trees,light,clear,sign}=kit
+      pits(-160,200,1,red)
+      // The Wing's long, folded roof above the pit boxes.
+      for(let d=-160;d<=200;d+=12){
+        const h=t=>13+Math.abs(Math.sin((t+160)*PI/120))*8
+        const rise=h(d+6)-h(d-6),y=(h(d+6)+h(d-6))/2
+        block(d,22,y,Math.hypot(12,rise)+.24,.85,25,white,-Math.atan(rise/12))
+        block(d,10,y-.45,Math.hypot(12,rise)+.2,.65,.82,red,-Math.atan(rise/12))
+        block(d,19,(y+10)/2,1.2,y-9,1.2,steel)
+      }
+      stands(-139,226,-1,[blue,white,red])
+      stands(735,860,-1,[blue,white,blue],false)
+      stands(1820,1940,1,[blue,white,red])
+      stands(2720,3020,-1,[blue,blue,white])
+      stands(3710,3860,1,[red,white,blue],false)
+      stands(4880,5030,-1,[blue,white,red],false)
+      stands(5490,5680,-1,[blue,red,white])
+      for(const [from,to] of [[350,650],[1160,1610],[3080,3390],[4200,4770],[5130,5320]])trees(from,to,-1,22)
+      // Airfield hangars and windsocks along Hangar Straight.
+      for(let d=4290;d<4720;d+=84){
+        const p=point(at(d),58)
+        if(!clear(p,38))continue
+        block(d,58,4,62,12,29,0x91999d)
+        block(d,43,4,48,8,.35,steel)
+        for(const s of [-1,1])block(d,58+s*7.5,12,64,.55,16,white,0)
+        block(d,24,6,.22,14,.22,steel)
+        for(let i=0;i<5;i++)block(d+i*.8,24,12.6-i*.12,.85,1.15-.12*i,1.15-.12*i,i%2?white:red)
+      }
+      for(const [d,name,side] of [[3780,"BECKETTS",1],[4030,"CHAPEL",-1],[4915,"STOWE",-1],[5475,"CLUB",1]]){
+        sign(d,side*10.4,2.6,6,1.3,name,"#172652")
+      }
+      for(let d=3490;d<4110;d+=10){
+        const side=Math.sin((d-3500)/44)>0?1:-1
+        const p=at(d)
+        if(!clear(point(p,side*19),16))continue
+        block(d,side*19,1.2,.15,3,.15,steel)
+        light(point(p,side*19,2.8),.12,1,2.1,p.h,d%20?red:blue)
+      }
+    })
+}

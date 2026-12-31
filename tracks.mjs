@@ -112,3 +112,15 @@ layouts[6].splice(48,31,
 // Taper through the approach and exit, leaving the castle and grid untouched.
 const boulevardShift=[0,4,8,10,10,10,10,9,7,6,6,6,8,11,16,20,22,22,22,22,21,14,4,0]
 layouts[21]=layouts[21].map(([x,z],i)=>[x,z-(boulevardShift[i-58]??0)])
+
+// Marina Bay's source polyline runs backwards. Reverse around the same grid.
+layouts[22]=[layouts[22][0],...layouts[22].slice(1).reverse()].map(([x,z])=>[-x,-z])
+
+// Start Silverstone on the Hamilton Straight, between Club and Abbey.
+const gb=layouts[10]
+const origin=gb[70].map((v,i)=>v+.43*(gb[71][i]-v))
+const theta=Math.atan2(gb[71][1]-gb[70][1],gb[70][0]-gb[71][0])
+layouts[10]=[origin,...gb.slice(71),...gb.slice(0,71)].map(([x,z])=>[
+  (x-origin[0])*Math.cos(theta)-(z-origin[1])*Math.sin(theta),
+  (z-origin[1])*Math.cos(theta)+(x-origin[0])*Math.sin(theta)
+])

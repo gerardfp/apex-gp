@@ -12,7 +12,7 @@ export function cornicheBank(d){
 }
 
 // Illuminated trim, windows and direction markers share a single draw call.
-function trimLights(){
+export function trimLights(){
   const transforms=[],colors=[]
   const obj=new T.Object3D()
   function light(p,w,h,z,yaw,color,tilt=0){

@@ -16,6 +16,8 @@ export function height(i,fraction) {
   }
   if(i===6)return monacoHeight(fraction)
   if(i===4) return elevation(fraction)
+  if(i===22)fraction=-fraction
+  if(i===10)fraction=(fraction-Math.floor(fraction))+3142.73/5890.98
   const data=samples(i)
   if(!data) return 0
   const n=data.length, u=(fraction-Math.floor(fraction))*n
