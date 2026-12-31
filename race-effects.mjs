@@ -58,33 +58,71 @@ export function floodlights(world,geometry){
   world.add(lights)
 }
 
-// Reuse the WebGL context, then copy just the small rear viewport.
-const rear=new T.PerspectiveCamera(26,384/84,.3,210)
-const target=new T.Vector3()
-let lastMirror=-Infinity
-export function mirrorView(canvas,renderer,scene,me,onboard,line){
-  const now=performance.now()
-  if(now-lastMirror<80)return
-  lastMirror=now
-  const w=Math.min(canvas.width,renderer.domElement.width),h=Math.round(w*canvas.height/canvas.width)
-  const ratio=renderer.getPixelRatio(),model=me.m
-  rear.position.set(1.7,1.52,0).applyQuaternion(model.quaternion).add(model.position)
-  target.set(14,.35,0).applyQuaternion(model.quaternion).add(model.position)
-  rear.up.set(0,1,0).applyQuaternion(model.quaternion)
-  rear.lookAt(target)
-  const old=[model.visible,onboard.visible,line.visible]
-  model.visible=onboard.visible=line.visible=false
-  const background=scene.background
-  scene.background=scene.fog.color
-  renderer.setViewport(0,0,w/ratio,h/ratio)
-  renderer.setScissor(0,0,w/ratio,h/ratio)
-  renderer.setScissorTest(true)
-  renderer.render(scene,rear)
-  canvas.getContext("2d").drawImage(renderer.domElement,0,renderer.domElement.height-h,w,h,0,0,canvas.width,canvas.height)
-  renderer.setScissorTest(false)
-  renderer.setViewport(0,0,innerWidth,innerHeight)
-  scene.background=background
-  ;[model.visible,onboard.visible,line.visible]=old
+// One rear panorama feeds both glasses. The middle overlaps so a car
+// directly behind remains visible on both sides.
+export function sideMirrors(car,color){
+  const pair=new T.Group()
+  car.add(pair)
+  const target=new T.WebGLRenderTarget(448,96)
+  const rear=new T.PerspectiveCamera(26,448/96,.3,210)
+  const aim=new T.Vector3()
+  const arms=[]
+  for(const side of [-1,1]){
+    const housing=new T.Group()
+    housing.position.set(-.56,.915,.69*side)
+    housing.rotation.y=-side*.22
+    pair.add(housing)
+    function box(parent,x,y,z,w,h,d,c){
+      const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c}))
+      mesh.position.set(x,y,z)
+      parent.add(mesh)
+      return mesh
+    }
+    const black=0x101524
+    const arm=box(pair,-.52,.796,.505*side,.045,.032,.31,black)
+    arms.push({housing,arm,side})
+    box(housing,0,-.08,-side*.088,.05,.075,.042,black)
+    box(housing,0,0,0,.098,.161,.395,black)
+    box(housing,-.008,.079,0,.116,.026,.394,color)
+    box(housing,-.007,0,side*.195,.096,.148,.017,color)
+    const plane=new T.PlaneGeometry(.365,.132)
+    const uv=plane.attributes.uv
+    for(let i=0;i<uv.count;i++)uv.setX(i,(side>0?1:.59)-.59*uv.getX(i))
+    const glass=new T.Mesh(plane,new T.MeshBasicMaterial({map:target.texture,fog:false}))
+    glass.rotation.y=Math.PI/2
+    glass.position.x=.051
+    housing.add(glass)
+  }
+  let last=-Infinity
+  return {
+    pair,
+    dispose:()=>target.dispose(),
+    update(renderer,scene,model,line){
+      const lift=innerWidth/innerHeight<1.78 ? .245 : .03
+      for(const {housing,arm,side} of arms){
+        housing.position.y=.915+lift
+        arm.position.y=.796+lift/2
+        arm.rotation.x=-side*Math.atan2(.11+lift,.29)
+        arm.scale.z=Math.hypot(.11+lift,.29)/.31
+      }
+      const now=performance.now()
+      if(now-last<80)return
+      last=now
+      rear.position.set(1.7,1.52,0).applyQuaternion(model.quaternion).add(model.position)
+      aim.set(14,.35,0).applyQuaternion(model.quaternion).add(model.position)
+      rear.up.set(0,1,0).applyQuaternion(model.quaternion)
+      rear.lookAt(aim)
+      const background=scene.background,showLine=line.visible
+      car.visible=line.visible=false
+      scene.background=scene.fog.color
+      renderer.setRenderTarget(target)
+      renderer.render(scene,rear)
+      renderer.setRenderTarget(null)
+      scene.background=background
+      line.visible=showLine
+      car.visible=true
+    }
+  }
 }
 export function rainfall(canvas,t,speed){
   const ctx=canvas.getContext("2d")

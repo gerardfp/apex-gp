@@ -42,6 +42,6 @@ Carteles de 150, 100 y 50 metros antes de Rettifilo, Roggia, Ascari y Parabólic
 
 ### Condiciones y ayudas
 
-Antes de salir puedes combinar Noche y Lluvia. En mojado se reduce el agarre, la aceleración y la capacidad de frenada tanto para ti como para los rivales. En carrera pulsa Trazada o Espejo sobre el freno. El verde recomienda acelerar, el amarillo moderar la velocidad y el rojo frenar. La guía estima el ritmo por tramo según las curvas, la configuración y el piso. El retrovisor usa una segunda cámara de baja resolución. Las opciones se guardan en el navegador.
+Antes de salir puedes combinar Noche y Lluvia. En mojado se reduce el agarre, la aceleración y la capacidad de frenada tanto para ti como para los rivales. En carrera pulsa Trazada o Espejos sobre el freno. El verde recomienda acelerar, el amarillo moderar la velocidad y el rojo frenar. La guía estima el ritmo por tramo según las curvas, la configuración y el piso. Los dos retrovisores del cockpit comparten una cámara panorámica de baja resolución. Cada espejo muestra su lado y parte de la zona central. Las opciones se guardan en el navegador.
 
 Zandvoort incluye una aproximación al peralte de las curvas 3 y 14, con transiciones suaves y hasta 18 grados. El modelo modifica la inclinación de la calzada, el coche y el agarre en curva.

@@ -343,13 +343,15 @@ dialog:has(#pauseFull:not([hidden])){font-size:min(2.05vh,18px)}
 #tower .mine{background:#ffde322b;color:var(--y)}
 .splits{flex-wrap:wrap;max-height:35vh;overflow:auto;touch-action:pan-y}
 aside:has(.gridOptions){padding-block:1.35em}
-#mirror{inset:2% auto auto 50%;transform:translateX(-50%) scaleX(-1);width:min(35vw,62vh);height:auto;pointer-events:none;border:.55vh solid #151925;border-radius:2vh;box-shadow:0 .4vh 1vh #080c2080}
-#mirror:not([hidden])~#split{top:18%}
 #rain{pointer-events:none}
-#aids{position:absolute;left:4%;bottom:34%;display:flex;gap:.6em;font:bold clamp(11px,2.1vh,18px) bar,sans-serif}
+#aids{position:absolute;left:4%;bottom:42%;display:flex;gap:.6em;font:bold clamp(11px,2.1vh,18px) bar,sans-serif}
 #aids button{padding:0 .8em;min-height:max(36px,5.7vh);background:#10182ecc;text-transform:uppercase}
 #aids button[aria-pressed=true]{color:#11182d;background:var(--y)}
 .conditions{display:flex;gap:.6em;margin:.6em 0}
 .conditions button{flex:1;background:#ffffff0d;font:700 1em bar,sans-serif;min-height:2.8em}
 .conditions button[aria-pressed=true]{background:var(--y);color:#10162c}
 .gridOptions label{margin:.5em 0}
+@media (max-aspect-ratio:178/100){
+  #aids{bottom:55%;font-size:clamp(10px,1.9vh,16px)}
+  #aids button{min-height:6vh}
+}

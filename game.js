@@ -4,7 +4,7 @@ import {monacoScenery,monacoSigns} from "./monaco.mjs"
 import {height,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
-import {racingLine,mirrorView,rainfall,floodlights} from "./race-effects.mjs"
+import {racingLine,sideMirrors,rainfall,floodlights} from "./race-effects.mjs"
 import { contact, zandBank, readWheel, drive, locate, pedalSpeed, frontOff, roadEdges, kerbEdge, topSpeed, gridPower, rivalSpeed, crossLine } from "./steering.mjs"
 import * as T from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
@@ -45,6 +45,7 @@ try {
   Object.assign(cfg, JSON.parse(localStorage.apex1 || "{}"))
 } catch {}
 delete cfg.hills
+if(!cfg.sideMirrors){cfg.mirror=true;cfg.sideMirrors=true;save()}
 function save() {
   try {
     localStorage.apex1 = JSON.stringify(cfg)
@@ -187,10 +188,6 @@ function car(c, detail = true, onboard=false) {
     for(const side of [-1,1]){
       box(.13,.655,.36*side,1.32,.19,.175,c)
       box(.13,.735,.285*side,1.2,.09,.062,dark)
-      box(-.356,.722,.52*side,.106,.102,.268,black)
-      box(-.299,.72,.52*side,.009,.071,.23,0x92d6f7)
-      box(-.293,.705,.52*side,.012,.036,.23,0x415168)
-      box(-.35,.777,.52*side,.134,.021,.27,c)
       box(-.93,.63,.17*side,.49,.018,.033,white,.16)
     }
   } else {
@@ -335,10 +332,11 @@ function makeWheel(){
   return wheel
 }
 const haloTarget=new T.Vector3()
-let onboardCar, steeringWheel
+let onboardCar, steeringWheel, mirrors
 function cameraMode(){
   model.visible=!cfg.cockpit
   onboardCar.visible=cfg.cockpit
+  $("#mirrorToggle").hidden=!cfg.cockpit
   cam.fov=cfg.cockpit?62:65
   cam.updateProjectionMatrix()
 }
@@ -585,7 +583,7 @@ function createMap() {
 let animateCrowd, crowdAudio, guide, traction
 function aids(){
   guide.visible=cfg.line
-  $("#mirror").hidden=!cfg.mirror
+  if(mirrors)mirrors.pair.visible=cfg.mirror
   for(const key of ["line","mirror"]){
     const button=$("#"+key+"Toggle")
     button.setAttribute("aria-pressed",cfg[key])
@@ -907,6 +905,8 @@ async function start() {
   onboardCar=car(colors[cfg.color],true,true)
   steeringWheel=makeWheel()
   onboardCar.add(steeringWheel)
+  mirrors=sideMirrors(onboardCar,colors[cfg.color])
+  mirrors.pair.visible=cfg.mirror
   scene.add(onboardCar)
   cameraMode()
   rivals = names.slice(1).map((_, i) => {
@@ -1094,7 +1094,7 @@ function frame(now) {
     osc.frequency.value = 64 + (Math.abs(me.speed) % 23) * 5 + Math.abs(me.speed) * 1.7
     gain.gain.value = cfg.sound ? 0.055 : 0
   }
-  if(cfg.mirror)mirrorView($("#mirror"),renderer,scene,me,onboardCar,guide)
+  if(cfg.mirror && cfg.cockpit)mirrors.update(renderer,scene,model,guide)
   if(cfg.rain && now-lastRain>33){
     rainfall($("#rain"),now/1000,Math.abs(me.speed))
     lastRain=now
@@ -1207,6 +1207,8 @@ function home() {
   dlg.close()
   racing = false
   window.addEventListener("devicemotion", sensor)
+  mirrors.dispose()
+  mirrors=null
   dispose(onboardCar)
   model.visible=true
   model.rotation.set(0,0,0,"XYZ")
