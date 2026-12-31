@@ -30,7 +30,7 @@ const assert = require("node:assert")
       '[data-color="3"]',
       "#next",
       "#quick",
-      "#t7",
+      "#t7", "#gridPreview", "#closeGrid",
 
       "#start",
       "#pause",
@@ -68,6 +68,7 @@ const assert = require("node:assert")
     assert.equal(await page.innerText("#lap"),"1/3")
     assert.equal(await page.innerText("#timer"),"0:00.00")
     assert.equal(await page.innerText("#rank"),"6º")
+    assert.equal(await page.innerText("#tower div:first-child strong"),"ALO")
     assert.equal(await page.innerText("#speed"),"0")
     await page.reload()
     await page.waitForSelector('[data-color="3"].on')

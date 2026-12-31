@@ -1,3 +1,4 @@
+import {startingGrid} from "./drivers.mjs"
 import {buildMonza,monzaRunoff,tifosiSound} from "./monza.mjs"
 import {ardennes,spaSigns} from "./spa.mjs"
 import {monacoScenery,monacoSigns} from "./monaco.mjs"
@@ -25,9 +26,8 @@ const colors = [
     "#ffffff",
   ],
   levels = ["Fácil", "Intermedio", "Profesional"],
-  tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name)],
-  drivers = ["Tú", "Sol", "Max", "Ada", "Kai", "Leo", "Sam", "Noa", "Jan", "Val", "Ian", "Teo", "Luz", "Nil", "Ben", "Ari", "Rui", "Eli", "Dan", "Paz", "Tom", "Mia"]
-let names, totalLaps
+  tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name)]
+let grid, totalLaps
 let cfg = {
   pilots: 6, rounds: 3,
   color: 0,
@@ -473,7 +473,7 @@ function selector(key,label,min,max){
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p><button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   for(const [key,id] of [["night","#night"],["rain","#wet"]]){
     const button=$(id)
     button.setAttribute("aria-pressed",cfg[key])
@@ -488,10 +488,20 @@ function brief(i) {
     cfg[key]=Number(e.target.value)
     save()
   }
+  const lineup=()=>startingGrid(season?6:cfg.pilots,colors[cfg.color],cfg.alternate)
+  $("#gridPreview").onclick=()=>{
+    const [player,...others]=lineup()
+    dlg.innerHTML='<h2>Parrilla de salida</h2><div class="gridList">'+[...others,player].map((driver,index)=>
+      `<div style="border-color:${driver.color}"><b>${index+1}</b>${driver.name}<small>${driver.team}</small></div>`
+    ).join("")+'</div>'+btn("closeGrid","Volver")
+    $("#closeGrid").onclick=()=>dlg.close()
+    dlg.showModal()
+  }
   $("#start").onclick = ()=>{
     totalLaps=season?3:cfg.rounds
-    names=drivers.slice(0,season?6:cfg.pilots)
-    $("#fieldSize").textContent=names.length
+    grid=lineup()
+    if(grid.length===22){cfg.alternate=!cfg.alternate;save()}
+    $("#fieldSize").textContent=grid.length
     start()
   }
 }
@@ -577,7 +587,7 @@ function createMap() {
   const route=points.map(p=>p.x+","+p.z).join(" ")
   map.innerHTML=[["#10152b",6],["white",2.5]].map(([color,width])=>
     `<polyline points="${route}" fill="none" stroke="${color}" stroke-width="${width*unit}" stroke-linejoin="round"/>`).join("")+
-    names.map((_,i)=>`<circle stroke="#10152b" stroke-width="${unit*1.6}" fill="${i===names.length-1?"#ffdf32":"#ff655f"}" r="${unit*(i===names.length-1?6:3.6)}"/>`).join("")
+    grid.map((_,i)=>`<circle stroke="#10152b" stroke-width="${unit*1.6}" fill="${i===grid.length-1?"#ffdf32":"#ff655f"}" r="${unit*(i===grid.length-1?6:3.6)}"/>`).join("")
   mapDots=Array.from(map.querySelectorAll("circle")).reverse()
 }
 let animateCrowd, crowdAudio, guide, traction
@@ -909,10 +919,10 @@ async function start() {
   mirrors.pair.visible=cfg.mirror
   scene.add(onboardCar)
   cameraMode()
-  rivals = names.slice(1).map((_, i) => {
-    let m = car(colors[(cfg.color + i + 1) % 7], false)
+  rivals = grid.slice(1).map((driver, i) => {
+    let m = car(driver.color, false)
     scene.add(m)
-    return { id:i+1,m,power:gridPower(i+1,names.length-1) }
+    return { id:i+1,m,power:gridPower(i+1,grid.length-1) }
   })
   resetGrid()
 }
@@ -929,7 +939,7 @@ function updateTower(){
     if(i && Math.abs(i-rank)>1)return ""
     const gap=Math.round(order[0].d-r.d)
     const delta=!i?"Líder":r.finish?"Meta":gap>=length?"+"+Math.floor(gap/length)+" V":"+"+gap+" m"
-    return `<div class="${r===me?"mine":""}"><b>${i+1}</b><strong style="border-color:${colors[(cfg.color+r.id)%7]}">${names[r.id]}</strong><span>${delta}</span></div>`
+    return `<div class="${r===me?"mine":""}"><b>${i+1}</b><strong style="border-color:${grid[r.id].color}">${grid[r.id].code}</strong><span>${delta}</span></div>`
   }).join("")
 }
 function resetGrid(){
@@ -1167,12 +1177,12 @@ function finishRace() {
   if (season) {
     let s = (cfg.seasons[cfg.level] ??= {
       round: 0, calendar,
-      points: names.map(() => 0),
+      points: grid.map(() => 0),
     })
     order.forEach((r, i) => (s.points[r.id] += [25, 18, 15, 12, 10, 8][i]))
     s.round++
-    let table = names
-      .map((name, i) => ({ name, p: s.points[i] }))
+    let table = grid
+      .map(({name}, i) => ({ name, p: s.points[i] }))
       .sort((a, b) => b.p - a.p)
     body +=
       "<label>Temporada · " +

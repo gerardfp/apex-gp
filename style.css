@@ -355,3 +355,11 @@ aside:has(.gridOptions){padding-block:1.35em}
   #aids{bottom:55%;font-size:clamp(10px,1.9vh,16px)}
   #aids button{min-height:6vh}
 }
+#gridPreview{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 .7em;border-left:.3em solid #009879;font-weight:700}
+#gridPreview span{color:var(--y);font-size:.92em}
+.gridList{max-height:48vh;overflow:auto;text-align:left}
+.gridList,.gridList *{touch-action:pan-y}
+.gridList div{display:flex;align-items:center;gap:.45em;padding:.45em .35em;border-left:.3em solid;margin:.25em 0;background:#ffffff0b}
+.gridList b{width:1.55em;text-align:center;color:var(--y)}
+.gridList small{margin-left:auto;color:#b9c3db}
+aside:has(#gridPreview) p:empty{display:none}
