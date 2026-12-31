@@ -119,6 +119,23 @@ export function signage({profile,at,point,box}){
             ctx.restore()
             continue
           }
+          if(["BR","MX","AT"].includes(profile.flag)){
+            if(profile.flag==="BR"){
+              ctx.fillStyle="#00875c";ctx.fillRect(-47,-27,94,54)
+              ctx.fillStyle="#ffda16";ctx.beginPath();ctx.moveTo(-40,0);ctx.lineTo(0,-23);ctx.lineTo(40,0);ctx.lineTo(0,23);ctx.fill()
+              ctx.fillStyle="#17419b";ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill()
+            }else if(profile.flag==="AT"){
+              ctx.fillStyle="#da1232";ctx.fillRect(-47,-27,94,54)
+              ctx.fillStyle="white";ctx.fillRect(-47,-9,94,18)
+            }else{
+              ctx.fillStyle="#00875c";ctx.fillRect(-47,-27,32,54)
+              ctx.fillStyle="white";ctx.fillRect(-15,-27,30,54)
+              ctx.fillStyle="#da1232";ctx.fillRect(15,-27,32,54)
+              ctx.fillStyle="#a47741";ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.fill()
+            }
+            ctx.restore()
+            continue
+          }
           if(profile.flag==="SA"){
             ctx.transform(1,0,-.38,1,0,0)
             for(let j=-1;j<=1;j++){
@@ -176,7 +193,7 @@ export function roadBands({profile,n,length,point,add,roadMesh,runoff}){
         band(wa-.06,wb-.06,asphalt)
         band(wa+.14,wb+.14,0xffffff)
         if(kerb(profile,d+step/2,side)){
-          band(wa+1.12,wb+1.12,i%2?0xffffff:0xdd1026,.075)
+          band(wa+1.12,wb+1.12,profile.flag==="BR"?[0x00875c,0xffd527,0xffffff][i%3]:i%2?0xffffff:0xdd1026,.075)
           band(wa+1.2,wb+1.2,0x999999)
         }
         const k=side<0?0:1

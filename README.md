@@ -26,7 +26,7 @@ El perfil de Madrid procede del MDT05 del IGN de España y no representa necesar
 
 Mónaco tiene un perfil de diseño propio. Usa referencias de la [altimetría del recorrido](https://www.plotaroute.com/mobile/routeprofile/2999640?init=stats) y una interpolación suave por sectores para pasar bajo el hotel. El trazado se ha rotado para alinear la salida con el bulevar Albert I. Las cuatro pistas originales tienen perfiles ficticios. Todas las elevaciones son aproximaciones para el juego.
 
-El piano cuenta como pista. Se comprueba la huella de cada neumático delantero contra la superficie de la pista. La penalización y el aviso solo se activan al perder contacto con las dos ruedas delanteras. Al pasar por meta se muestra el parcial durante seis segundos. Los tres tiempos aparecen juntos al final.
+El piano cuenta como pista. Se comprueba la huella de cada neumático delantero contra la superficie de la pista. La penalización solo se activa cuando ambas ruedas delanteras pierden contacto. El botón «Volver a pista» sobre el gas permite centrar y detener el coche en cualquier momento de la carrera. Al pasar por meta se muestra el parcial durante seis segundos. Los tres tiempos aparecen juntos al final.
 
 En pausa puedes reiniciar la carrera sin perder los puntos de los grandes premios anteriores. La aceleración y la punta sin KERS de los rivales se basan en tu configuración. Los tres primeros parten al 100 %, 99,5 % y 98,5 %. Si hay más rivales, el rendimiento baja progresivamente hasta el 90 % del último. Cada piloto mantiene su porcentaje durante toda la carrera. La dificultad cambia el ritmo en curva. Ejecuta `node rivals.test.mjs` para comprobar los tiempos en cuatro circuitos. En Loews se ha adaptado la separación entre tramos para que el muro de contención no invada la calzada.
 
@@ -72,3 +72,7 @@ Ejecuta `npm run editor -- jeddah` para revisar la horquilla o exportar `jeddah.
 Activa Noche en Singapur para ver la iluminación del puente Anderson y la bahía. El trazado cambia de sentido respecto a versiones anteriores. Suzuka conserva los dos niveles del cruce en ocho. En Silverstone la parrilla pasa a la recta Hamilton. El relieve se ajusta al nuevo origen de cada recorrido.
 
 Los tres perfiles JSON incluyen anchos, muros, pianos, pórticos y referencias de frenada en metros desde meta. Las posiciones y los edificios son aproximaciones low poly. Para revisarlos usa `npm run editor -- singapore`, `npm run editor -- suzuka` o `npm run editor -- silverstone`. La vista inicial se sitúa junto al puente Anderson, el paso inferior o las enlazadas, respectivamente.
+
+### Interlagos, Red Bull Ring y Ciudad de México
+
+Usa `npm run editor -- interlagos`, `npm run editor -- spielberg` o `npm run editor -- mexico` para revisar las eses de Senna, la horquilla de Remus o el estadio. Cada pista tiene su propio perfil de muros, pianos, frenadas y pórticos. El entorno es una interpretación low poly.

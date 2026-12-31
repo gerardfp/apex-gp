@@ -1,3 +1,7 @@
+import {interlagosScenery,spielbergScenery,mexicoScenery} from "./venues.mjs"
+import interlagosProfile from "./interlagos.json"
+import spielbergProfile from "./spielberg.json"
+import mexicoProfile from "./mexico.json"
 import {singaporeScenery,suzukaScenery,silverstoneScenery} from "./venues.mjs"
 import singaporeProfile from "./singapore.json"
 import suzukaProfile from "./suzuka.json"
@@ -505,7 +509,7 @@ function selector(key,label,min,max){
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 22 ? "4.928 m · Marina Bay, puente Anderson y Singapore Flyer. " : i === 9 ? "5.807 m · Las eses, Degner y 130R. " : i === 10 ? "5.891 m · Copse, Maggotts, Becketts y Chapel. " : i === 15 ? "6.175 m · Corniche, curva 13 peraltada y paseo del mar Rojo. " : i === 21 ? "6.003 m · Casco antiguo, subida del castillo y recta del Caspio. " : i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p><button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 11 ? "4.309 m · Eses de Senna y subida de Junção. " : i === 18 ? "4.318 m · Remus y curvas de la colina. " : i === 24 ? "4.304 m · Recta principal y Foro Sol. " : i === 22 ? "4.928 m · Marina Bay, puente Anderson y Singapore Flyer. " : i === 9 ? "5.807 m · Las eses, Degner y 130R. " : i === 10 ? "5.891 m · Copse, Maggotts, Becketts y Chapel. " : i === 15 ? "6.175 m · Corniche, curva 13 peraltada y paseo del mar Rojo. " : i === 21 ? "6.003 m · Casco antiguo, subida del castillo y recta del Caspio. " : i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p><button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   for(const [key,id] of [["night","#night"],["rain","#wet"]]){
     const button=$(id)
     button.setAttribute("aria-pressed",cfg[key])
@@ -607,6 +611,7 @@ function point(p, l, y = 0) {
 }
 let roadMesh,frameId,wallMesh,activeProfile
 const environments={
+  11:[interlagosProfile,interlagosScenery],18:[spielbergProfile,spielbergScenery],24:[mexicoProfile,mexicoScenery],
   9:[suzukaProfile,suzukaScenery],
   10:[silverstoneProfile,silverstoneScenery],
   22:[singaporeProfile,singaporeScenery],
@@ -1006,7 +1011,6 @@ function resetGrid(){
   positionCar(rivals.length%2?2.6:-2.6)
   rivals.forEach((r,i)=>Object.assign(r,driverStyle(),{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,touching:false}))
   for(const car of [me,...rivals])initTiming(car,totalLaps*length)
-  $("#recover").hidden=true
   $("#split").textContent=""
   time = 0
   count = 3
@@ -1049,11 +1053,9 @@ function positionCar(lane) {
   })
 }
 function recover() {
-  if (!racing || paused || $("#recover").hidden) return
+  if (!racing || paused) return
   positionCar(0)
-  $("#recover").hidden = true
 }
-play.addEventListener("pointerdown",recover)
 $("#recover").onclick = recover
 function update(dt) {
   time += dt
@@ -1178,7 +1180,6 @@ function frame(now) {
   cam.position.set(me.x + 9 * cos(me.h), 4.2+at(me.d-9).y+at(me.d-9).bank*me.l, me.z - 9 * sin(me.h))
   cam.lookAt(me.x - 10 * cos(me.h), 0.53+at(me.d+10).y+at(me.d+10).bank*me.l, me.z + 10 * sin(me.h))
   }
-  $("#recover").hidden = !frontOff(me,roadMesh)
   animateCrowd?.(time-count)
   crowdAudio?.update(me.d%length,time)
   $("#lap").textContent=Math.min(totalLaps,me.laps.length+1)+"/"+totalLaps

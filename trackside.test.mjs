@@ -6,7 +6,7 @@ import {layouts} from "./tracks.mjs"
 import {buildWalls,roadBands,touchesWall,section,kerb} from "./trackside.mjs"
 import {frontOff,roadEdges} from "./steering.mjs"
 
-for(const [id,file] of [[22,"singapore"],[9,"suzuka"],[10,"silverstone"],[15,"jeddah"],[17,"montreal"],[21,"baku"]]){
+for(const [id,file] of [[11,"interlagos"],[18,"spielberg"],[24,"mexico"],[22,"singapore"],[9,"suzuka"],[10,"silverstone"],[15,"jeddah"],[17,"montreal"],[21,"baku"]]){
 const profile=JSON.parse(readFileSync(new URL("./"+file+".json",import.meta.url)))
 const curve=new T.CatmullRomCurve3(layouts[id].map(([x,z])=>new T.Vector3(x,0,z)),true)
 curve.arcLengthDivisions=3000
@@ -27,7 +27,7 @@ for(let d=0;d<length;d++){
   assert.equal(touchesWall(car(d,0),walls),false,"wall at "+d)
   assert.equal(frontOff(car(d,0),roadMesh),false,"gap at "+d)
 }
-if([9,10,22].includes(id)){
+if([9,10,22,11,18,24].includes(id)){
   for(let d=0;d<length;d+=2)for(const l of [-4.4,4.4]){
     assert.equal(touchesWall(car(d,l),walls),false,file+" wall at "+d+" offset "+l)
   }

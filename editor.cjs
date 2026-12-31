@@ -1,13 +1,13 @@
 // Bundle local authoring tools separately. No editor code is loaded by the game.
 const fs=require("node:fs"),path=require("node:path")
 const read=name=>fs.readFileSync(name,"utf8")
-const id={singapore:22,suzuka:9,silverstone:10,baku:21,jeddah:15,montreal:17}[process.argv[2]||"montreal"]
-if(!id)throw Error("Elige singapore, suzuka, silverstone, montreal, baku o jeddah")
+const id={interlagos:11,spielberg:18,mexico:24,singapore:22,suzuka:9,silverstone:10,baku:21,jeddah:15,montreal:17}[process.argv[2]||"montreal"]
+if(!id)throw Error("Elige interlagos, spielberg, mexico, singapore, suzuka, silverstone, montreal, baku o jeddah")
 const bundle=require("esbuild").buildSync({
   stdin:{contents:read("game.js")+"\n"+read("editor.js"),resolveDir:process.cwd()},
   define:{EDIT_TRACK:String(id)},bundle:true,write:false,minify:true
 }).outputFiles[0].text
-const output=path.join(require("node:os").tmpdir(),"ApexGP-"+({22:"Singapore",9:"Suzuka",10:"Silverstone",15:"Jeddah",17:"Montreal",21:"Baku"})[id]+".html")
+const output=path.join(require("node:os").tmpdir(),"ApexGP-"+({11:"Interlagos",18:"Spielberg",24:"Mexico",22:"Singapore",9:"Suzuka",10:"Silverstone",15:"Jeddah",17:"Montreal",21:"Baku"})[id]+".html")
 fs.writeFileSync(output,read("index.html")
   .replace(/<link rel=stylesheet[^>]+>/,()=>"<style>"+read("style.css")+"</style>")
   .replace(/<script src="app.js[^>]+><\/script>/,()=>"<script>"+bundle.replaceAll("</script","<\\/script")+"</script>"))

@@ -203,7 +203,7 @@ dialog::backdrop {
   position: absolute;
   bottom: 5%;
   width: 25vh;
-  height: 34vh;
+  height: 40.8vh;
   min-height: 0;
   border: 4px solid #fffc;
   border-radius: 4vh;
@@ -285,14 +285,15 @@ body {
 }
 #recover {
   position: absolute;
-  left: 50%;
-  top: 32%;
-  transform: translateX(-50%);
+  right: 4%;
+  bottom: 48%;
+  width: 25vh;
+  white-space: nowrap;
   background: var(--y);
   color: #141627;
-  font: 4vh race;
-  padding: 0 1em;
-  min-height: 2em;
+  font: 3vh race;
+  padding: 0;
+  min-height: max(36px,6vh);
 }
 center {
   font-size: 6vh;
@@ -306,7 +307,6 @@ center {
 .track+#back{margin-top:.75em}
 
 #map{position:absolute;top:3%;right:calc(4% + 52px);width:min(22vw,34vh);height:19vh;pointer-events:none;filter:drop-shadow(0 1px 3px #10152b80)}
-#recover{white-space:nowrap;font-size:3.3vh}
 #rotate{display:none}
 @media (orientation:portrait){
  #rotate{display:block;position:fixed;inset:0;width:100%;height:100%;background:#10152b;color:var(--y);font:7vw race;padding:12vw;border:0;border-radius:0}
@@ -342,7 +342,7 @@ dialog:has(#pauseFull:not([hidden])){font-size:min(2.05vh,18px)}
 .splits{flex-wrap:wrap;max-height:35vh;overflow:auto;touch-action:pan-y}
 aside:has(.gridOptions){padding-block:1.35em}
 #rain{pointer-events:none}
-#aids{position:absolute;left:4%;bottom:42%;display:flex;gap:.6em;font:bold clamp(11px,2.1vh,18px) bar,sans-serif}
+#aids{position:absolute;left:4%;bottom:48%;display:flex;gap:.6em;font:bold clamp(11px,2.1vh,18px) bar,sans-serif}
 #aids button{padding:0 .8em;min-height:max(36px,5.7vh);background:#10182ecc;text-transform:uppercase}
 #aids button[aria-pressed=true]{color:#11182d;background:var(--y)}
 .conditions{display:flex;gap:.6em;margin:.6em 0}
@@ -350,7 +350,7 @@ aside:has(.gridOptions){padding-block:1.35em}
 .conditions button[aria-pressed=true]{background:var(--y);color:#10162c}
 .gridOptions label{margin:.5em 0}
 @media (max-aspect-ratio:178/100){
-  #aids{bottom:55%;font-size:clamp(10px,1.9vh,16px)}
+  #aids{font-size:clamp(10px,1.9vh,16px)}
   #aids button{min-height:6vh}
 }
 #gridPreview{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 .7em;border-left:.3em solid #009879;font-weight:700}

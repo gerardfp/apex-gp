@@ -17,8 +17,8 @@ function venue(ctx,paint,runoff,decorate){
     if(lit)lights.light(p,w,h,t,a.h,c,tilt)
     else box(p.x,p.y,p.z,w,h,t,c,tilt,a.h)
   }
-  function stands(start,end,side,colors,roof=true){
-    for(let d=start;d<end;d+=12){
+  function stands(start,end,side,colors,roof=true,step=12){
+    for(let d=start;d<end;d+=step){
       const a=at(d),p=point(a,side*23)
       if(!clear(p,20))continue
       for(let j=0;j<9;j++){
@@ -210,6 +210,90 @@ export function silverstoneScenery(ctx){
         if(!clear(point(p,side*19),16))continue
         block(d,side*19,1.2,.15,3,.15,steel)
         light(point(p,side*19,2.8),.12,1,2.1,p.h,d%20?red:blue)
+      }
+    })
+}
+
+const green=0x00875c,yellow=0xffd527
+
+export function interlagosScenery(ctx){
+  return venue(ctx,d=>[green,yellow,blue][Math.floor(d/18)%3],()=>green,
+    ({at,point,block,clear,stands,pits,trees})=>{
+      pits(-160,190,1,green)
+      for(const [a,b,s] of [[-210,222,-1],[273,388,1],[745,980,1],[1300,1450,1],[3090,3290,1],[3730,4030,-1]])
+        stands(a,b,s,[green,yellow,blue],a<0||a>3500)
+      trees(650,1200,-1)
+      trees(1430,1870,1)
+      trees(2810,3120,-1)
+      // Apartment blocks behind the outside of the Senna S and the back straight.
+      for(let d=250;d<1510;d+=33){
+        const l=83+31*sin(d),h=29+18*cos(d)
+        if(!clear(point(at(d),l),35))continue
+        block(d,l,h/2-5,21,h+12,17,d%2?0xefbe87:0xf9e2d5)
+        for(let j=4;j<h;j+=4){
+          block(d,l-8.6,j,17,1.8,.4,glass)
+          block(d-10.55,l,j,.4,1.8,13,glass)
+        }
+      }
+    })
+}
+
+export function spielbergScenery(ctx){
+  return venue(ctx,d=>Math.floor(d/20)%2?white:red,
+    d=>d>290&&d<480||d>1190&&d<1440||d>3580&&d<4030?red:0x78a942,
+    ({at,point,add,block,clear,stands,pits})=>{
+      pits(-150,180,1,red)
+      stands(-145,223,-1,[red,white,red])
+      for(const [a,b,s] of [[390,830,-1],[1150,1300,-1],[1930,2140,-1],[3590,3760,-1]])
+        stands(a,b,s,[0xff701b,red,white],false)
+      // Layered fir forests and faceted mountain silhouettes.
+      for(let d=420;d<3910;d+=13){
+        const l=-34-18*(1+sin(d)),p=point(at(d),l)
+        if(!clear(p,21))continue
+        const h=12+4*cos(d)
+        add(new T.ConeGeometry(5,h+6,5),d%2?0x164637:0x287451,p.x,p.y+h/2-3,p.z)
+        if(d%5===0){
+          const q=point(at(d),-220)
+          if(clear(q,150))add(new T.ConeGeometry(135,145+55*sin(d),7),0x42755c,q.x,q.y-15,q.z)
+        }
+      }
+      // The steel arch on the inside of the uphill straight.
+      const a=at(720),p=point(a,69)
+      if(clear(p,50)){
+        add(new T.TorusGeometry(32,1.85,5,28),steel,p.x,p.y+25,p.z,0,a.h+PI/2)
+        block(720,69,4,12,10,26,0x69717d)
+        block(720,69,10,14,2,28,red)
+      }
+    })
+}
+
+export function mexicoScenery(ctx){
+  return venue(ctx,d=>[green,white,red][Math.floor(d/20)%3],
+    d=>d>3510&&d<4000?0xd12682:green,
+    ({at,point,block,clear,stands,pits,trees})=>{
+      pits(-78,275,1,green)
+      stands(-80,342,-1,[green,white,red])
+      stands(1060,1250,-1,[red,white,green],false)
+      stands(1940,2060,1,[green,white,red])
+      for(const s of [-1,1]){
+        trees(360,1020,s,11)
+        trees(1370,1860,s)
+        trees(2400,3360,s,10)
+      }
+      // Stadium bowl. Keep the hairpin's inside free of overlapping stands.
+      for(const [a,b,s] of [[3560,3650,-1],[3650,3730,1],[3730,3840,1],[3840,3950,-1]]){
+        const spacing=a===3730?4:9
+        stands(a,b,s,[green,white,red],false,spacing)
+        for(let d=a;d<b;d+=spacing){
+          if(!clear(point(at(d),s*35),30))continue
+          for(let i=0;i<8;i++)block(d,s*(29+i),10+i,14,2,1.4,[red,white,green][Math.floor(i/3)])
+          block(d,s*37,11,14,23,1,steel)
+          block(d,s*36,22,14,1.1,5,white)
+          if(d%24<12){
+            block(d,s*35,25,.22,6,.22,steel)
+            for(let i=0;i<3;i++)block(d+1+i*1.6,s*35,27,1.65,2.7,.14,[green,white,red][i])
+          }
+        }
       }
     })
 }
