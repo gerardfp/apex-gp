@@ -1,3 +1,4 @@
+import {wheelAngle,driverStyle,changeLane,cornerDemand} from "./dynamics.mjs"
 import bakuProfile from "./baku.json"
 import {bakuScenery} from "./baku.mjs"
 import montrealProfile from "./montreal.json"
@@ -142,6 +143,7 @@ function builder() {
 }
 function car(c, detail = true, onboard=false) {
   let { add, box, finish } = builder()
+  const frontTyres=[]
   function hull(rows, color) {
     let verts = []
     let rings = rows.map(([x, y, w, h]) =>
@@ -258,8 +260,10 @@ function car(c, detail = true, onboard=false) {
           0,
           d * s * 0.59,
         )
+      const rotating=onboard && x<0 ? builder() : null
+      const addWheel=rotating?.add??add,spoke=rotating?.box??box
       function wheel(r, h, z, col) {
-        add(
+        addWheel(
           new T.CylinderGeometry(r, r, h, detail ? 24 : 12),
           col,
           x,
@@ -277,7 +281,7 @@ function car(c, detail = true, onboard=false) {
       wheel(0.197, w + 0.022, 0.87, 0x090b15)
       if (detail)
         for (let j = 0; j < 6; j++)
-          box(
+          spoke(
             x,
             0.39,
             (0.884 + w / 2) * s,
@@ -288,6 +292,18 @@ function car(c, detail = true, onboard=false) {
             (j * PI) / 6,
           )
       wheel(0.073, w + 0.065, 0.87, 0xa6adba)
+      if(rotating){
+        // Subtle wear patches on the slick and paint on the inner sidewall.
+        for(const a of [.2,1.8,4.35]){
+          spoke(x+.388*cos(a),.39+.388*sin(a),.87*s,.005,.056,.335,0x292938,a)
+          spoke(x+.31*cos(a),.39+.31*sin(a),(.87-w/2-.006)*s,.032,.085,.006,0xffdb66,a)
+        }
+        const tyre=rotating.finish()
+        tyre.position.set(x,.39,.87*s)
+        tyre.geometry.translate(-x,-.39,-.87*s)
+        tyre.rotation.order="YXZ"
+        frontTyres.push(tyre)
+      }
     }
   }
   let m = finish(),
@@ -303,6 +319,10 @@ function car(c, detail = true, onboard=false) {
   shadow.rotation.x = -PI / 2
   shadow.position.y = 0.036
   m.add(shadow)
+  if(onboard){
+    m.userData.frontTyres=frontTyres
+    m.add(...frontTyres)
+  }
   return m
 }
 function makeWheel(){
@@ -966,9 +986,9 @@ function resetGrid(){
   neutral=null
   tilt=0
   paused=false
-  me={d:-6-4*rivals.length,k:100,m:model,id:0}
+  me={d:-6-4*rivals.length,k:100,m:model,id:0,roll:0}
   positionCar(rivals.length%2?2.6:-2.6)
-  rivals.forEach((r,i)=>Object.assign(r,{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,touching:false}))
+  rivals.forEach((r,i)=>Object.assign(r,driverStyle(),{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,touching:false}))
   for(const car of [me,...rivals])initTiming(car,totalLaps*length)
   $("#recover").hidden=true
   $("#split").textContent=""
@@ -1039,19 +1059,20 @@ function update(dt) {
     // Reject only the step into the wall. The opposite pedal remains available.
     Object.assign(me,{x,z,h,l,d,speed:0,blocked:true})
   } else if(me.speed!==0) me.blocked=false
+  me.roll=(me.roll+me.speed*dt/.39)%(2*PI)
   recordPassage(me,d,time,dt)
   crossLine(me.laps,d,me.d,length,time,dt,totalLaps)
+  // Use current race order on the narrow approach, even after an overtake.
+  const traffic=track===21?rivals.slice().sort((a,b)=>b.d-a.d):rivals
   let previousRival
-  for (let r of rivals) {
-    let curve = 0
+  for (let r of traffic) {
+    let curve = 0,bend=0
     for (let dist = 0; dist < 95; dist += 18) {
-      curve = Math.max(
-        curve,
-        Math.abs(diff(at(r.d + dist + 21).h - at(r.d + dist).h)) *
-          (1 - dist / 150),
-      )
+      const turn=diff(at(r.d + dist + 21).h - at(r.d + dist).h)
+      if(dist===0)bend=turn
+      curve=Math.max(curve,Math.abs(turn)*(1-dist/150))
     }
-    r.speed=rivalSpeed(r.speed,cfg.setup,cfg.level,curve,gradeAt(r.d),dt,r.power,traction,track===20?at(r.d).bank:0)
+    r.speed=rivalSpeed(r.speed,cfg.setup,cfg.level,cornerDemand(r,curve),gradeAt(r.d),dt,r.power,traction,track===20?at(r.d).bank:0)
     const before=r.d
     const lapD=track===21 ? (r.d+length)%length : 0
     const castle=lapD>2490 && lapD<2820
@@ -1061,11 +1082,13 @@ function update(dt) {
     }
     r.d+=dt*r.speed
     recordPassage(r,before,time,dt)
-    r.l+=(3.6*sin(time*.45+r.id*4)-r.l)*dt*.6
+    const width=track===21 ? section(bakuProfile,lapD).edge : 7.6
+    const maxLane=Math.min(5.4,width-1.6)
+    changeLane(r,rivals,me,bend,maxLane,dt)
     contact(me,r,time)
     if(castle){
       const spread=3.6*Math.max(0,1-Math.min(lapD-2490,2820-lapD)/85)
-      const limit=Math.min(section(bakuProfile,lapD).edge-1.6,spread+.45)
+      const limit=Math.min(maxLane,spread+.45)
       r.l=clamp(r.l,-limit,limit)
       if(Math.abs(r.d-me.d)<4.85 && Math.abs(r.l-me.l)<2.13){
         r.l=clamp(me.l+(me.l>0?-2.17:2.17),-2.2,2.2)
@@ -1113,12 +1136,16 @@ function frame(now) {
       model.rotation.y = me.h
     } else {
       r.m.position.copy(point(p, r.l))
-      r.m.rotation.y = p.h
+      r.m.rotation.y = p.h-Math.atan2(r.lateral,Math.max(14,r.speed))
     }
   }
   if(cfg.cockpit){
     onboardCar.position.copy(model.position)
     onboardCar.rotation.copy(model.rotation)
+    for(const tyre of onboardCar.userData.frontTyres){
+      tyre.rotation.y=wheelAngle(me.wheel,me.speed,Math.sign(tyre.position.z))
+      tyre.rotation.z=me.roll
+    }
     steeringWheel.rotation.x=-me.wheel*1.05
     const gear=Math.min(8,1+Math.floor(Math.abs(me.speed)/11))
     const mask=[0,6,91,79,102,109,125,7,127][gear]
