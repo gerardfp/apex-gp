@@ -588,7 +588,7 @@ function createMap() {
   const route=points.map(p=>p.x+","+p.z).join(" ")
   map.innerHTML=[["#10152b",6],["white",2.5]].map(([color,width])=>
     `<polyline points="${route}" fill="none" stroke="${color}" stroke-width="${width*unit}" stroke-linejoin="round"/>`).join("")+
-    grid.map((_,i)=>`<circle stroke="#10152b" stroke-width="${unit*1.6}" fill="${i===grid.length-1?"#ffdf32":"#ff655f"}" r="${unit*(i===grid.length-1?6:3.6)}"/>`).join("")
+    grid.map((driver,i)=>`<circle stroke="#10152b" stroke-width="${unit*1.6}" fill="${driver.color}" r="${unit*(i===0?6:3.6)}"/>`).reverse().join("")
   mapDots=Array.from(map.querySelectorAll("circle")).reverse()
 }
 let animateCrowd, crowdAudio, guide, traction
