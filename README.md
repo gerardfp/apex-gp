@@ -60,3 +60,9 @@ Ejecuta `npm run editor` y abre el HTML temporal cuya ruta imprime el comando. U
 ### Bakú
 
 Ejecuta `npm run editor -- baku` para crear la vista local de Bakú. Se abre en la aproximación a la curva 8 y exporta `baku.json`. La calle se estrecha hasta unos 7,6 m libres y los rivales se colocan en fila antes del castillo. El trazado y la elevación usan los datos del juego. La muralla, las fachadas, las torres, los pórticos y las anchuras son aproximaciones low poly inspiradas en la [descripción de F1](https://www.formula1.com/it-IT/latest/article/what-makes-the-azerbaijan-grand-prix-special-and-why-you-should-see-it.2czMvJTBkvIcOOEiDJEtlE) y la [guía del sector 2](https://www.tracktitan.io/post/baku-track-guide-sector-2-f1-2021).
+
+### Yeda
+
+En Carrera rápida elige Yeda y activa Noche para ver el paseo marítimo y los pórticos iluminados. El peralte de la curva 13 alcanza 12 grados y se aplica a la calzada, el coche y la conducción. Los edificios, rótulos, muros y pianos son interpretaciones low poly de la Corniche, con posiciones ajustadas al trazado del juego.
+
+Ejecuta `npm run editor -- jeddah` para revisar la horquilla o exportar `jeddah.json`. El comando `node trackside.test.mjs` comprueba la separación de tramos paralelos y la holgura de los coches en la pista.

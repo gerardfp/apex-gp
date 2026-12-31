@@ -1,6 +1,6 @@
 // Local preview. Uses the same track builder and cockpit camera as a race.
 function editTrack(){
-  const profile=EDIT_BAKU?bakuProfile:montrealProfile
+  const profile=environments[EDIT_TRACK][0]
   const labels={
     widths:["Metro","Semiancho","Muro izq.","Muro der."],
     kerbs:["Inicio","Fin","Lado"],
@@ -21,14 +21,14 @@ function editTrack(){
     #studio #status{color:#ffdf32}
     #studio button:hover{background:#354359}
   </style>
-  <div><b>${EDIT_BAKU?"Bakú":"Montréal"}</b><output id="meter"></output><input id="metres" type="range" min="0" value="4142">
+  <div><b>${tracks[EDIT_TRACK]}</b><output id="meter"></output><input id="metres" type="range" min="0" value="4142">
   <button id="aerial">Vista aérea</button><button id="export">Exportar JSON</button></div>
   <div><select id="group"><option value="widths">Pista y muros</option><option value="kerbs">Pianos</option><option value="bridges">Puentes</option><option value="braking">Frenadas</option></select>
   <select id="rowIndex"></select><span id="fields"></span><button id="apply">Aplicar</button><button id="insert">Añadir</button><button id="remove">Quitar</button><output id="status"></output></div>`
   document.body.append(ui)
   const group=$("#group"),row=$("#rowIndex"),slider=$("#metres"),fields=$("#fields")
   let aerial=false
-  track=EDIT_BAKU?21:17
+  track=EDIT_TRACK
   cfg.cockpit=true
   cfg.line=cfg.mirror=cfg.rain=cfg.night=cfg.sound=false
   racing=true
@@ -47,13 +47,13 @@ function editTrack(){
     $("#meter").value=d+" m"
     onboardCar.visible=!aerial
     onboardCar.position.set(p.x,p.y,p.z)
-    onboardCar.rotation.set(0,p.h,-Math.atan(gradeAt(d,8)),"YXZ")
+    onboardCar.rotation.set(Math.atan(p.bank),p.h,-Math.atan(gradeAt(d,8)),"YXZ")
     if(aerial){
       cam.up.set(-cos(p.h),0,sin(p.h))
       cam.position.set(p.x,p.y+100,p.z)
       cam.lookAt(p.x,p.y,p.z)
     }else{
-      cam.up.set(0,1,0)
+      cam.up.set(0,1,0).applyQuaternion(onboardCar.quaternion)
       cam.position.set(.74,1.47,0).applyQuaternion(onboardCar.quaternion).add(onboardCar.position)
       cam.lookAt(haloTarget.set(-9.26,-.55,0).applyQuaternion(onboardCar.quaternion).add(onboardCar.position))
     }
@@ -87,7 +87,7 @@ function editTrack(){
     const data=values.map((v,k)=>key==="bridges"&&k>0?v:Number(v))
     const [d,b,c,e]=data
     const invalid=values.some(v=>!v.trim())||d<0||d>=length||
-      (key==="widths"&&(b<(EDIT_BAKU?3.5:6)||b>8.5||Math.min(c,e)<b+(EDIT_BAKU ? .3 : 1.4)||Math.max(c,e)>14||i===0&&d!==0&&action==="apply"))||
+      (key==="widths"&&(b<(track===21?3.5:6)||b>8.5||Math.min(c,e)<b+(track===21 ? .3 : 1.4)||Math.max(c,e)>14||i===0&&d!==0&&action==="apply"))||
       (key==="kerbs"&&(b<=d||b>length))||
       (action==="remove"&&(list.length===1||key==="widths"&&i===0))
     if(invalid){$("#status").value="Revisa el tramo";return}
@@ -112,10 +112,10 @@ function editTrack(){
   $("#export").onclick=()=>{
     const a=document.createElement("a")
     a.href=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:"application/json"}))
-    a.download=EDIT_BAKU?"baku.json":"montreal.json"
+    a.download=({15:"jeddah",17:"montreal",21:"baku"})[track]+".json"
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
-  rows(profile.widths.findIndex(r=>r[0]===(EDIT_BAKU?2575:4143)))
+  rows(profile.widths.findIndex(r=>r[0]===({15:2400,17:4143,21:2575})[track]))
 }
 editTrack()

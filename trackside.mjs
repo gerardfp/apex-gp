@@ -96,6 +96,15 @@ export function signage({profile,at,point,box}){
         ctx.fillText(label,mid,51,canvas.width*(w>4 ? .72 : .9))
         if(w>4)for(const x of [70,canvas.width-70]){
           ctx.save();ctx.translate(x,48)
+          if(profile.flag==="SA"){
+            ctx.transform(1,0,-.38,1,0,0)
+            for(let j=-1;j<=1;j++){
+              ctx.fillStyle=["#15f9d1","white","#ff63bc"][j+1]
+              ctx.fillRect(j*25-9,-27,18,54)
+            }
+            ctx.restore()
+            continue
+          }
           if(profile.flag==="AZ"){
             for(let j=0;j<3;j++){
               ctx.fillStyle=["#00b8dd","#ee1939","#00a05b"][j]

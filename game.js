@@ -1,3 +1,5 @@
+import jeddahProfile from "./jeddah.json"
+import {jeddahScenery,cornicheBank} from "./jeddah.mjs"
 import {wheelAngle,driverStyle,changeLane,cornerDemand} from "./dynamics.mjs"
 import bakuProfile from "./baku.json"
 import {bakuScenery} from "./baku.mjs"
@@ -499,7 +501,7 @@ function selector(key,label,min,max){
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 21 ? "6.003 m · Casco antiguo, subida del castillo y recta del Caspio. " : i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p><button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 15 ? "6.175 m · Corniche, curva 13 peraltada y paseo del mar Rojo. " : i === 21 ? "6.003 m · Casco antiguo, subida del castillo y recta del Caspio. " : i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p><button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   for(const [key,id] of [["night","#night"],["rain","#wet"]]){
     const button=$(id)
     button.setAttribute("aria-pressed",cfg[key])
@@ -599,7 +601,8 @@ function diff(x) {
 function point(p, l, y = 0) {
   return new T.Vector3(p.x - sin(p.h) * l, y+p.y+(p.bank||0)*clamp(l,-15,15), p.z - cos(p.h) * l)
 }
-let roadMesh,frameId,wallMesh
+let roadMesh,frameId,wallMesh,activeProfile
+const environments={15:[jeddahProfile,jeddahScenery],17:[montrealProfile,montrealScenery],21:[bakuProfile,bakuScenery]}
 let mapDots
 function createMap() {
   const map = $("#map")
@@ -633,7 +636,9 @@ function aids(){
 $("#aids").onpointerdown=e=>e.stopPropagation()
 let lastRain=0
 function circuit() {
-  const profile=track===17?montrealProfile:track===21?bakuProfile:null
+  const [profile,scenery]=environments[track]??[]
+  activeProfile=profile
+  const jeddah=track===15
   const monza=track===7
   const spa=track===8
   const monaco=track===6
@@ -651,7 +656,7 @@ function circuit() {
   })
   path.forEach((p,i)=>{
     p.y=height(track,i/2048)
-    p.bank=tracks[track]==="Zandvoort"?zandBank(length*i/2048):0
+    p.bank=jeddah?cornicheBank(length*i/2048):tracks[track]==="Zandvoort"?zandBank(length*i/2048):0
   })
   createMap()
   if(tracks[track]==="Suzuka"){
@@ -661,13 +666,13 @@ function circuit() {
   }
   let { add, box, finish } = builder(),
     n = Math.ceil(length / (profile?2.8:monza?3.5:tracks[track]==="Zandvoort"?2.5:5)),
-    ground = monza?0x659947:spa?0x589345:monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
+    ground = jeddah?0xb7a990:monza?0x659947:spa?0x589345:monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
   roadMesh=roadEdges(at,length,n)
-  const custom=profile?(track===21?bakuScenery:montrealScenery)({profile,at,point,box,add,path,length,n,roadMesh}):null
+  const custom=scenery?.({profile,at,point,box,add,path,length,n,roadMesh,night:cfg.night})
   wallMesh=custom?.walls
   traction=cfg.rain ? .78 : 1
   const fixtures=[]
-  guide=racingLine(at,point,length,n,topSpeed(cfg.setup),[34,31,28][cfg.setup]*traction,track===21?d=>section(profile,d).edge:null)
+  guide=racingLine(at,point,length,n,topSpeed(cfg.setup),[34,31,28][cfg.setup]*traction,profile?d=>section(profile,d).edge:null)
   aids()
   if(monaco){
     monacoScenery({box,add,at,point,path,length})
@@ -676,7 +681,7 @@ function circuit() {
     const terrain=new T.PlaneGeometry(cols*step,rows*step,cols,rows)
     terrain.rotateX(-PI/2).translate(left+cols*step/2,0,top+rows*step/2)
     const pos=terrain.attributes.position
-    for(let i=0;i<ys.length;i++)pos.setY(i,ys[i])
+    for(let i=0;i<ys.length;i++)pos.setY(i,jeddah?Math.min(ys[i],-2):ys[i])
     terrain.computeVertexNormals()
     add(terrain,ground,0,0,0)
   }
@@ -702,12 +707,14 @@ function circuit() {
   for (let i = 0; i < n; i++) {
     let a = at((length * i) / n),
       b = at((length * (i + 1)) / n)
-    if(cfg.night && i%10===0 && !(monaco && i*length/n>1540 && i*length/n<1900)){
-      const side=i%20?1:-1
-      const base=point(a,side*12.6)
-      box(base.x,base.y+4.4,base.z,.21,8.8,.21,0x65768a)
-      const p=point(a,side*11,8.9+a.bank*side*1.6)
-      fixtures.push({p,h:a.h})
+    if((cfg.night||jeddah) && i%10===0 && !(monaco && i*length/n>1540 && i*length/n<1900)){
+      for(const side of jeddah?[-1,1]:[i%20?1:-1]){
+        const lateral=jeddah?section(profile,i*length/n)[side===1?"right":"left"]+1:12.6
+        const base=point(a,side*lateral)
+        box(base.x,base.y+4.4,base.z,.21,8.8,.21,0x65768a)
+        const p=point(a,side*(lateral-1.6),8.9+a.bank*side*1.6)
+        fixtures.push({p,h:a.h})
+      }
     }
     function strip(l, r, c, y = 0, dropL=0, dropR=0) {
       let g = new T.BufferGeometry().setFromPoints([
@@ -749,7 +756,7 @@ function circuit() {
     }
     const light=cfg.night?[0x69728d,0x646e88,0x545e78,0x47546c,0x414b64,0x3c465e][Math.min(i%10,10-i%10)]:0
     const asphalt=monaco&&i*length/n>1540&&i*length/n<1900?0x252739:
-      cfg.night?light:cfg.rain?0x333e51:0x414458, dash=!monza&&!spa&&i%3===0?0xababbb:asphalt
+      cfg.night?(jeddah?0x626e89:light):cfg.rain?0x333e51:0x414458, dash=!monza&&!spa&&i%3===0?0xababbb:asphalt
     if(custom){
       custom.road.segment(i,a,b,asphalt)
       continue
@@ -869,7 +876,7 @@ function circuit() {
   world.add(guide)
   floodlights(world,fixtures)
   scene.add(world)
-  scene.fog = monza ? new T.Fog(0xd2e6f5,90,430) : spa ? new T.Fog(0xadd4ee,105,535) : new T.Fog([0xffcec1, 0xffdb94, 0xbcecff][theme], 55, 265)
+  scene.fog = jeddah ? new T.Fog(0xade0f1,90,375) : monza ? new T.Fog(0xd2e6f5,90,430) : spa ? new T.Fog(0xadd4ee,105,535) : new T.Fog([0xffcec1, 0xffdb94, 0xbcecff][theme], 55, 265)
   document.body.style.background =
     "linear-gradient(" +
     [
@@ -880,11 +887,11 @@ function circuit() {
     " 36%)"
   $("#rain").hidden=!cfg.rain
   if(cfg.night || cfg.rain){
-    scene.fog=new T.Fog(cfg.night?0x111931:0x93a8bc,35,cfg.rain?182:290)
+    scene.fog=new T.Fog(cfg.night?0x111931:0x93a8bc,35,cfg.rain?182:jeddah?410:290)
     document.body.style.background=cfg.night?"linear-gradient(#05071b,#18294e 33%,#111931 55%)":"linear-gradient(#40546c,#93a8bc 40%)"
-    sun.intensity=cfg.night ? .78 : 1.15
+    sun.intensity=cfg.night ? (jeddah?1.38:.78) : 1.15
     sun.color.set(cfg.night?0xadcaff:0xe0edff)
-    ambient.intensity=cfg.night?1.12:1.65
+    ambient.intensity=cfg.night?(jeddah?1.52:1.12):1.65
     world.material.roughness=cfg.rain ? .28 : .65
   }
 }
@@ -1041,7 +1048,7 @@ play.addEventListener("pointerdown",recover)
 $("#recover").onclick = recover
 function update(dt) {
   time += dt
-  const bank=track===20?at(me.d).bank:0
+  const bank=at(me.d).bank
   const steer = keys.left ? -1 : keys.right ? 1 : tilt
   const boosting = keys.boost && me.k > 0 && !keys.brake && me.speed>=0
   me.k = clamp(me.k + dt * (boosting ? -27 : keys.brake && me.speed>0 ? 13 : 1.6), 0, 100)
@@ -1072,17 +1079,17 @@ function update(dt) {
       if(dist===0)bend=turn
       curve=Math.max(curve,Math.abs(turn)*(1-dist/150))
     }
-    r.speed=rivalSpeed(r.speed,cfg.setup,cfg.level,cornerDemand(r,curve),gradeAt(r.d),dt,r.power,traction,track===20?at(r.d).bank:0)
+    r.speed=rivalSpeed(r.speed,cfg.setup,cfg.level,cornerDemand(r,curve),gradeAt(r.d),dt,r.power,traction,(track===20||track===15)?at(r.d).bank:0)
     const before=r.d
-    const lapD=track===21 ? (r.d+length)%length : 0
-    const castle=lapD>2490 && lapD<2820
-    if(lapD>2150 && lapD<2820 && previousRival){
+    const lapD=activeProfile ? (r.d+length)%length : 0
+    const castle=track===21 && lapD>2490 && lapD<2820
+    if(track===21 && lapD>2150 && lapD<2820 && previousRival){
       const space=previousRival.d-r.d-6
       r.speed=Math.min(r.speed,Math.max(0,space/dt))
     }
     r.d+=dt*r.speed
     recordPassage(r,before,time,dt)
-    const width=track===21 ? section(bakuProfile,lapD).edge : 7.6
+    const width=activeProfile ? section(activeProfile,lapD).edge : 7.6
     const maxLane=Math.min(5.4,width-1.6)
     changeLane(r,rivals,me,bend,maxLane,dt)
     contact(me,r,time)
@@ -1152,7 +1159,7 @@ function frame(now) {
     steeringWheel.children.forEach((segment,i)=>segment.visible=!!(mask&(1<<i)))
     const grade=gradeAt(me.d,8)*cos(me.h-at(me.d).h)
     // Mount the camera rigidly to the halo through compression and crests.
-    if(track!==20 || !at(me.d).bank)onboardCar.rotation.z=-Math.atan(grade)
+    if(!at(me.d).bank)onboardCar.rotation.z=-Math.atan(grade)
     cam.position.set(.74,1.47,0).applyQuaternion(onboardCar.quaternion).add(onboardCar.position)
     const target=haloTarget.set(-9.26,-.55,0).applyQuaternion(onboardCar.quaternion).add(onboardCar.position)
     cam.up.set(0,1,0).applyQuaternion(onboardCar.quaternion)

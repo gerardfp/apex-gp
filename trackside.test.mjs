@@ -1,11 +1,12 @@
 import {readFileSync} from "node:fs"
 import assert from "node:assert/strict"
 import * as T from "three"
+import {cornicheBank} from "./jeddah.mjs"
 import {layouts} from "./tracks.mjs"
 import {buildWalls,roadBands,touchesWall,section,kerb} from "./trackside.mjs"
 import {frontOff,roadEdges} from "./steering.mjs"
 
-for(const [id,file] of [[17,"montreal"],[21,"baku"]]){
+for(const [id,file] of [[15,"jeddah"],[17,"montreal"],[21,"baku"]]){
 const profile=JSON.parse(readFileSync(new URL("./"+file+".json",import.meta.url)))
 const curve=new T.CatmullRomCurve3(layouts[id].map(([x,z])=>new T.Vector3(x,0,z)),true)
 curve.arcLengthDivisions=3000
@@ -25,6 +26,22 @@ for(let i=0;i<n;i++)road.segment(i,at(i*length/n),at((i+1)*length/n),0)
 for(let d=0;d<length;d++){
   assert.equal(touchesWall(car(d,0),walls),false,"wall at "+d)
   assert.equal(frontOff(car(d,0),roadMesh),false,"gap at "+d)
+}
+if(id===15){
+  assert.ok(Math.abs(length-6175)<1)
+  assert.ok(Math.abs(Math.atan(cornicheBank(2400))*180/Math.PI-12)<.001)
+  assert.equal(cornicheBank(2150),0)
+  const points=curve.getSpacedPoints(3088)
+  for(let i=0;i<points.length;i++){
+    for(let j=i+80;j<Math.min(points.length,points.length+i-80);j++){
+      assert.ok(points[i].distanceToSquared(points[j])>30**2,"Jeddah clearance "+i)
+    }
+  }
+  for(const side of [-1,1]){
+    for(let d=0;d<length;d+=2)assert.equal(touchesWall(car(d,side*5.4),walls),false,"lane "+d)
+  }
+  console.log("Jeddah OK",length,n)
+  continue
 }
 if(id===21){
   // Both fences and the 14.6 m bridge supports must fit between the straights.
