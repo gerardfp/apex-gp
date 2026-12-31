@@ -1,0 +1,154 @@
+import * as T from "three"
+
+// Width samples are [lap metres, asphalt half-width, left wall, right wall].
+// A positive lateral coordinate points to the driver's right.
+export function section(profile,d){
+  const widths=profile.widths
+  const i=widths.findIndex(row=>row[0]>d)
+  const a=i<0?widths.at(-1):widths[i-1], b=i<0?a:widths[i]
+  const f=a===b?0:(d-a[0])/(b[0]-a[0])
+  const mix=k=>a[k]+(b[k]-a[k])*f
+  return {edge:mix(1),left:mix(2),right:mix(3)}
+}
+export function kerb(profile,d,side){
+  return profile.kerbs.some(([from,to,s])=>s===side && d>=from && d<to)
+}
+
+export function buildWalls({profile,at,point,box,add,n,length,paint}){
+  const step=length/n,segments=[],rails=[]
+  for(let i=0;i<n;i++){
+    const d=i*step,a=at(d),b=at(d+step)
+    const start=section(profile,d),end=section(profile,d+step)
+    const pair=[]
+    for(const side of [-1,1]){
+      const key=side<0?"left":"right"
+      const p=point(a,side*start[key]),q=point(b,side*end[key])
+      const dx=q.x-p.x,dz=q.z-p.z,dy=q.y-p.y
+      const w=Math.hypot(dx,dz),x=(p.x+q.x)/2,z=(p.z+q.z)/2,y=(p.y+q.y)/2
+      const tilt=Math.atan2(dy,w),yaw=Math.atan2(-dz,dx)
+      const bar=(h,height,depth,color)=>box(x,y+h,z,Math.hypot(w,dy)+.045,height,depth,color,tilt,yaw)
+      bar(.58,1.3,.36,paint(d,side))
+      if(i%2===0)box(p.x,p.y+2.35,p.z,.095,2.7,.095,0x33404a)
+      for(const h of [1.65,2.65,3.65]){
+        const a=[p.x,p.y+h,p.z],b=[q.x,q.y+h,q.z]
+        const c=[p.x,p.y+h+.045,p.z],e=[q.x,q.y+h+.045,q.z]
+        rails.push(...a,...b,...c,...c,...b,...e,...a,...c,...b,...c,...e,...b)
+      }
+      pair.push({p,q})
+    }
+    segments.push(pair)
+  }
+  const wires=new T.BufferGeometry()
+  wires.setAttribute("position",new T.Float32BufferAttribute(rails,3))
+  wires.computeVertexNormals()
+  add(wires,0x364554,0,0,0)
+  return {segments,step}
+}
+
+// Test the same wall segments against the car's oriented footprint.
+export function touchesWall(car,{segments,step}){
+  const idx=Math.floor(car.d/step),n=segments.length
+  const c=Math.cos(car.h),s=Math.sin(car.h)
+  const range=Math.ceil(12/step)
+  for(let j=idx-range;j<=idx+range;j++){
+    for(const {p,q} of segments[(j%n+n)%n]){
+      const dx=(p.x+q.x)/2-car.x,dz=(p.z+q.z)/2-car.z
+      const x=dx*c-dz*s,z=dx*s+dz*c
+      const u=((p.x-q.x)*c-(p.z-q.z)*s)/2,v=((p.x-q.x)*s+(p.z-q.z)*c)/2
+      if(Math.abs(x)>2.83+Math.abs(u)||Math.abs(z)>1.25+Math.abs(v))continue
+      if(Math.abs(x*v-z*u)<=2.83*Math.abs(v)+1.25*Math.abs(u))return true
+    }
+  }
+  return false
+}
+
+export function signage({profile,at,point,box}){
+  const panels=[]
+  function sign(d,l,y,w,h,label,color,angle=0){
+    const p=at(d),pos=point(p,l,y)
+    panels.push({pos,yaw:p.h+Math.PI/2+angle,w,h,label,color})
+  }
+  for(const [d,label,color] of profile.bridges){
+    const a=at(d)
+    for(const s of [-1,1]){
+      const p=point(a,s*14.6)
+      box(p.x,p.y+4,p.z,1.3,8,.95,0x394252,0,a.h)
+    }
+    box(a.x,a.y+7.5,a.z,2.6,2.65,30.5,0x293342,0,a.h)
+    const p=point(a,0,7.5)
+    p.x+=1.31*Math.cos(a.h);p.z-=1.31*Math.sin(a.h)
+    panels.push({pos:p,yaw:a.h+Math.PI/2,w:30.5,h:2.65,label,color})
+  }
+  for(const [d,side] of profile.braking)for(const m of [150,100,50]){
+    const sec=section(profile,d-m)
+    sign(d-m,side*((side<0?sec.left:sec.right)-.5),2.18,2,1.25,String(m),"#fafafa")
+  }
+  return {sign,attach(world){
+    const materials=new Map()
+    for(const {pos,yaw,w,h,label,color} of panels){
+      if(!materials.has(label)){
+        const canvas=document.createElement("canvas")
+        canvas.width=w>4?1024:128;canvas.height=96
+        const ctx=canvas.getContext("2d"),mid=canvas.width/2
+        ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,96)
+        ctx.fillStyle=w>4?"white":"#141829"
+        ctx.font="italic 900 68px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle"
+        ctx.fillText(label,mid,51,canvas.width*(w>4 ? .72 : .9))
+        if(w>4)for(const x of [70,canvas.width-70]){
+          ctx.save();ctx.translate(x,48)
+          ctx.beginPath()
+          for(const [u,v] of [[0,-37],[9,-18],[18,-23],[14,-3],[29,-13],[28,-4],[39,-3],[31,6],[35,11],[14,20],[17,25],[2,23],[2,36],[-2,36],[-2,23],[-17,25],[-14,20],[-35,11],[-31,6],[-39,-3],[-28,-4],[-29,-13],[-14,-3],[-18,-23],[-9,-18]])ctx.lineTo(u,v)
+          ctx.fill();ctx.restore()
+        }
+        const map=new T.CanvasTexture(canvas)
+        map.colorSpace=T.SRGBColorSpace
+        map.anisotropy=4
+        materials.set(label,new T.MeshBasicMaterial({map}))
+      }
+      const mesh=new T.Mesh(new T.PlaneGeometry(w,h),materials.get(label))
+      mesh.position.copy(pos);mesh.rotation.y=yaw
+      world.add(mesh)
+    }
+  }}
+}
+
+// Batch all custom road bands by colour instead of allocating a mesh per band.
+export function roadBands({profile,n,length,point,add,roadMesh,runoff}){
+  const groups=new Map()
+  roadMesh.segments=[]
+  return {
+    segment(i,a,b,asphalt){
+      const step=length/n,d=i*step
+      const wa=section(profile,d).edge,wb=section(profile,d+step).edge
+      const edges=[[],[]]
+      for(const side of [-1,1]){
+        let p=point(a,0),q=point(b,0)
+        function band(endA,endB,color,h=0){
+          const u=point(a,side*endA,h),v=point(b,side*endB,h)
+          if(!groups.has(color))groups.set(color,[])
+          const out=groups.get(color)
+          for(const pt of side>0?[p,v,q,p,u,v]:[p,q,v,p,v,u])out.push(pt.x,pt.y,pt.z)
+          p=u;q=v
+        }
+        band(wa-.06,wb-.06,asphalt)
+        band(wa+.14,wb+.14,0xffffff)
+        if(kerb(profile,d+step/2,side)){
+          band(wa+1.12,wb+1.12,i%2?0xffffff:0xdd1026,.075)
+          band(wa+1.2,wb+1.2,0x999999)
+        }
+        const k=side<0?0:1
+        edges[0][k]=p;edges[1][k]=q
+        band(9.76,9.76,runoff(d))
+      }
+      roadMesh.segments.push(edges)
+    },
+    finish(){
+      for(const [color,vertices] of groups){
+        const g=new T.BufferGeometry()
+        g.setAttribute("position",new T.Float32BufferAttribute(vertices,3))
+        g.computeVertexNormals()
+        add(g,color,0,0,0)
+      }
+    }
+  }
+}

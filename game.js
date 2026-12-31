@@ -1,3 +1,6 @@
+import montrealProfile from "./montreal.json"
+import {touchesWall} from "./trackside.mjs"
+import {montrealScenery} from "./montreal.mjs"
 import {initTiming,recordPassage,interval,gapLabel} from "./timing.mjs"
 import {startingGrid} from "./drivers.mjs"
 import {buildMonza,monzaRunoff,tifosiSound} from "./monza.mjs"
@@ -574,7 +577,7 @@ function diff(x) {
 function point(p, l, y = 0) {
   return new T.Vector3(p.x - sin(p.h) * l, y+p.y+(p.bank||0)*clamp(l,-15,15), p.z - cos(p.h) * l)
 }
-let roadMesh,frameId
+let roadMesh,frameId,wallMesh
 let mapDots
 function createMap() {
   const map = $("#map")
@@ -608,6 +611,7 @@ function aids(){
 $("#aids").onpointerdown=e=>e.stopPropagation()
 let lastRain=0
 function circuit() {
+  const profile=track===17?montrealProfile:null
   const monza=track===7
   const spa=track===8
   const monaco=track===6
@@ -634,9 +638,11 @@ function circuit() {
     })
   }
   let { add, box, finish } = builder(),
-    n = Math.ceil(length / (monza?3.5:tracks[track]==="Zandvoort"?2.5:5)),
+    n = Math.ceil(length / (profile?2.8:monza?3.5:tracks[track]==="Zandvoort"?2.5:5)),
     ground = monza?0x659947:spa?0x589345:monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
   roadMesh=roadEdges(at,length,n)
+  const custom=profile?montrealScenery({profile,at,point,box,add,path,length,n,roadMesh}):null
+  wallMesh=custom?.walls
   traction=cfg.rain ? .78 : 1
   const fixtures=[]
   guide=racingLine(at,point,length,n,topSpeed(cfg.setup),[34,31,28][cfg.setup]*traction)
@@ -703,8 +709,8 @@ function circuit() {
         strip(-10.65,-9.45,0x008952)
         strip(9.45,10.65,0x008952)
       }else{
-        strip(-15,-9.45,runoff)
-        strip(9.45,15,runoff)
+        strip(-15,profile?-9.76:-9.45,runoff)
+        strip(profile?9.76:9.45,15,runoff)
       }
       if(monaco){
         strip(-15,-15,0x897d72,0,58,0)
@@ -722,6 +728,10 @@ function circuit() {
     const light=cfg.night?[0x69728d,0x646e88,0x545e78,0x47546c,0x414b64,0x3c465e][Math.min(i%10,10-i%10)]:0
     const asphalt=monaco&&i*length/n>1540&&i*length/n<1900?0x252739:
       cfg.night?light:cfg.rain?0x333e51:0x414458, dash=!monza&&!spa&&i%3===0?0xababbb:asphalt
+    if(custom){
+      custom.road.segment(i,a,b,asphalt)
+      continue
+    }
     if(a.bank || b.bank){
       for(let j=0;j<4;j++)strip(-3.93+j*1.965,-3.93+(j+1)*1.965,asphalt)
     }else strip(-3.93,3.93,asphalt)
@@ -822,11 +832,15 @@ function circuit() {
         0.75,
         (j + k) % 2 ? white : black, -Math.atan(gradeAt(0)),
       )
+  if(!profile){
   for (let s of [-1, 1]) box(0, 4, 11 * s, 1, 8, 1, black)
   box(0, 8, 0, 1, 2.4, 23, black)
   for (let j = -9; j <= 9; j++)
     box(0, 8, j, 1.04, 1, 1, j % 2 ? white : 0xffba24)
+  }
+  custom?.road.finish()
   world = finish()
+  custom?.attach(world)
   animateCrowd=attachMonza?.(world)
   if(spa)spaSigns(world,at)
   if(monaco)monacoSigns(world,at)
@@ -1019,7 +1033,7 @@ function update(dt) {
   const {x,z,h,l,d}=me
   drive(me,steer,cfg.setup,dt,traction,bank)
   const road=locate(me,at)
-  if(Math.abs(me.l)>11.5-1.6*Math.abs(sin(me.h-road.h))){
+  if(wallMesh ? touchesWall(me,wallMesh) : Math.abs(me.l)>11.5-1.6*Math.abs(sin(me.h-road.h))){
     // Reject only the step into the wall. The opposite pedal remains available.
     Object.assign(me,{x,z,h,l,d,speed:0,blocked:true})
   } else if(me.speed!==0) me.blocked=false

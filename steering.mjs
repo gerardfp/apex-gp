@@ -87,14 +87,15 @@ function overlaps(a,b,c,side){
   }
   return !separated(a,b,c)&&!separated(b,c,a)&&!separated(c,a,b)
 }
-export function frontOff(car,{sections,step}){
+export function frontOff(car,{sections,step,segments}){
   const c=Math.cos(car.h),s=Math.sin(car.h)
   const local=p=>({x:(p.x-car.x)*c-(p.z-car.z)*s+1.59,z:(p.x-car.x)*s+(p.z-car.z)*c})
   const n=sections.length,i=Math.floor(car.d/step)
   const section=j=>sections[(j%n+n)%n]
   // Keep the search local so a neighbouring lane or an overpass cannot count.
   for(const offset of [0,1,-1,2,-2]){
-    const start=section(i+offset),end=section(i+offset+1)
+    const segment=segments?.[((i+offset)%n+n)%n]
+    const start=segment?segment[0]:section(i+offset),end=segment?segment[1]:section(i+offset+1)
     const a=local(start[0]),b=local(start[1]),d=local(end[0]),e=local(end[1])
     for(const z of [-.87,.87])if(overlaps(a,e,d,z)||overlaps(a,b,e,z))return false
   }

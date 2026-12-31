@@ -45,3 +45,14 @@ Carteles de 150, 100 y 50 metros antes de Rettifilo, Roggia, Ascari y Parabólic
 Antes de salir puedes combinar Noche y Lluvia. En mojado se reduce el agarre, la aceleración y la capacidad de frenada tanto para ti como para los rivales. En carrera pulsa Trazada o Espejos sobre el freno. El verde recomienda acelerar, el amarillo moderar la velocidad y el rojo frenar. La guía estima el ritmo por tramo según las curvas, la configuración y el piso. Los dos retrovisores del cockpit comparten una cámara panorámica de baja resolución. Cada espejo muestra su lado y parte de la zona central. Las opciones se guardan en el navegador.
 
 Zandvoort incluye una aproximación al peralte de las curvas 3 y 14, con transiciones suaves y hasta 18 grados. El modelo modifica la inclinación de la calzada, el coche y el agarre en curva.
+
+### Montreal y editor de trazado
+
+Montreal usa una reconstrucción aproximada sobre el eje del circuito incluido en el juego. La última chicane y su muro toman como referencia la [descripción de Fórmula 1](https://www.formula1.com/en/latest/article/what-is-the-wall-of-champions-and-which-drivers-have-crashed-there.QcBubomZFL79vkmooy8n3). Las distancias, los colores y los rótulos son decisiones de diseño. El perfil se mide desde la línea de meta siguiendo el sentido de carrera.
+
+Ejecuta `npm run editor` y abre el HTML temporal cuya ruta imprime el comando. Usa el deslizador para desplazarte y el botón de vista aérea para revisar el entorno. Selecciona una fila y edita los valores. Aplicar modifica la fila, Añadir crea una nueva y Quitar elimina la actual. Exportar JSON descarga el perfil. Los cambios se mantienen en memoria hasta cerrar la página. Para incorporarlos al juego, reemplaza `montreal.json` por el perfil exportado y ejecuta `node trackside.test.mjs` y `npm run build`.
+
+- `widths` contiene metro, semiancho del asfalto y distancias desde el eje a cada muro, izquierdo y derecho. Los valores se interpolan.
+- `kerbs` contiene inicio, fin y lado. −1 indica izquierda y 1 derecha.
+- `bridges` contiene posición, texto y color de fondo.
+- `braking` contiene la referencia de frenada y lado para los paneles de 150, 100 y 50 metros.
