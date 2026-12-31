@@ -96,6 +96,21 @@ export function signage({profile,at,point,box}){
         ctx.fillText(label,mid,51,canvas.width*(w>4 ? .72 : .9))
         if(w>4)for(const x of [70,canvas.width-70]){
           ctx.save();ctx.translate(x,48)
+          if(profile.flag==="US"||profile.flag==="ES"){
+            ctx.fillStyle="#ce1632";ctx.fillRect(-47,-26,94,52)
+            if(profile.flag==="ES"){
+              ctx.fillStyle="#ffc820";ctx.fillRect(-47,-13,94,26)
+              ctx.fillStyle="#a82638";ctx.fillRect(-27,-7,9,14)
+            }else{
+              ctx.fillStyle="white"
+              for(let i=0;i<6;i++)ctx.fillRect(-47,-22+i*8,94,4)
+              ctx.fillStyle="#143777";ctx.fillRect(-47,-26,40,28)
+              ctx.fillStyle="white"
+              for(let j=0;j<4;j++)for(let i=0;i<6;i++)ctx.fillRect(-45+6*i,-24+7*j,3,3)
+            }
+            ctx.restore()
+            continue
+          }
           if(["AU","CN","BH"].includes(profile.flag)){
             ctx.fillStyle=profile.flag==="AU"?"#092574":"#d71931"
             ctx.fillRect(-47,-27,94,54)

@@ -82,3 +82,7 @@ Usa `npm run editor -- interlagos`, `npm run editor -- spielberg` o `npm run edi
 Ejecuta `npm run editor -- melbourne`, `npm run editor -- shanghai` o `npm run editor -- bahrain` para ajustar los perfiles. En Baréin activa Noche para ver la torre iluminada y los focos de la recta.
 
 Los botones Trazada y Espejos responden al contacto de un segundo dedo mientras se mantiene pulsado el acelerador. La prueba de navegador en `smoke.cjs` comprueba ambos botones con dos contactos simultáneos.
+
+### Las Vegas, Madrid y Austin
+
+Ejecuta `npm run editor -- vegas`, `npm run editor -- madrid` o `npm run editor -- austin`. Activa Noche en Las Vegas para ver la iluminación del Strip. El peralte de Madrid usa una transición suave a lo largo de 547 m y alcanza el 24 % según la [referencia de La Monumental](https://hospitality.madring.com/es/f1/discover-la-monumental/). La ubicación sobre el trazado del juego y los entornos low poly son aproximaciones.

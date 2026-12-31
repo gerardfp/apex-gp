@@ -388,3 +388,102 @@ export function bahrainScenery(ctx){
       }
     })
 }
+
+export function vegasScenery(ctx){
+  return venue(ctx,d=>[0x4c157e,0x97215c,0x145179][Math.floor(d/38)%3],()=>0x575365,
+    ({at,point,add,block,clear,stands,pits,light})=>{
+      pits(-186,70,1,pink)
+      stands(-160,75,-1,[pink,blue,white])
+      stands(1310,1480,-1,[cyan,blue,pink],false)
+      stands(4950,5080,1,[pink,white,blue])
+      const p=point(at(1810),-80,41)
+      add(new T.SphereGeometry(45,28,18),0x241651,p.x,p.y,p.z)
+      // Luminous bands follow the sphere, with a different hue at each latitude.
+      for(let j=-9;j<=9;j++){
+        const y=j*4.5,r=Math.sqrt(45*45-y*y)
+        add(new T.TorusGeometry(r,1.52,5,36),[cyan,blue,pink,gold][Math.floor((j+9)/5)],p.x,p.y+y,p.z,0,0,PI/2)
+      }
+      for(const s of [-1,1])for(let d=3170;d<4990;d+=63){
+        const l=s*(52+12*sin(d)),h=43+32*cos(d),c=[pink,cyan,gold,0xbd60ff][Math.floor(d/63)%4]
+        if(!clear(point(at(d),l),35))continue
+        block(d,l,h/2-4,42,h+10,29,d%2?0x283354:0x493057)
+        for(let i=4;i<h;i+=5){
+          block(d,l-s*14.6,i,40,.8,.3,c,0,true)
+          block(d+21.1,l,i,.3,.8,27,c,0,true)
+        }
+        for(const x of [-20,20])block(d+x,l-s*15,h/2,.8,h,.7,c,0,true)
+        block(d,l,h+1,44,2,31,c,0,true)
+      }
+      for(let d=3210;d<4900;d+=18){
+        const a=at(d)
+        for(const s of [-1,1])light(point(a,s*11,1.28),18,.15,.23,a.h,s<0?pink:cyan)
+      }
+    })
+}
+
+// Right-hand bend. Smooth transitions keep the camera level at the joins.
+export function monumentalBank(d){
+  const u=Math.max(0,Math.min(1,(273.5-Math.abs(d-2490))/96))
+  return -.24*u*u*(3-2*u)
+}
+
+export function madridScenery(ctx){
+  return venue(ctx,d=>[red,white,0x79316c][Math.floor(d/25)%3],d=>d>2200&&d<2800?red:0xbba080,
+    ({at,point,clear,block,stands,pits,trees})=>{
+      pits(-145,108,1,red)
+      stands(-160,140,-1,[red,yellow,red])
+      stands(2210,2780,-1,[red,yellow,red],false,10)
+      for(let d=2210;d<2780;d+=10){
+        block(d,-33,10,14,24,7,0xa85438)
+        for(let i=0;i<6;i++)block(d,-(29+i),10+i,14,2,1.6,i%3?red:yellow)
+        block(d,-30,20,14,.7,12,white)
+        block(d,-24,20,14,.8,.4,red)
+      }
+      // Exhibition halls and their paired portal frames.
+      for(const s of [-1,1])for(let d=500;d<1240;d+=105){
+        if(!clear(point(at(d),s*55),49))continue
+        block(d,s*55,4,82,18,55,0xded7c6)
+        block(d,s*27,6,78,8,.6,glass)
+        for(const x of [-37,37])block(d+x,s*26,7,2,16,2,red)
+        block(d,s*26,15,76,2,2,red)
+        for(let i=-30;i<=30;i+=10)block(d+i,s*55,14,5,2,54,white)
+      }
+      for(const s of [-1,1]){
+        trees(1400,2060,s,19)
+        trees(3100,3720,s,21)
+        trees(4000,4480,s,17)
+      }
+      stands(4510,4640,1,[red,yellow,red])
+      stands(4960,5110,-1,[red,white,red])
+    })
+}
+
+export function austinScenery(ctx){
+  return venue(ctx,d=>[red,white,blue][Math.floor(d/24)%3],
+    d=>d>810&&d<1710||d>3450&&d<4560?[blue,white,red][Math.floor(d/13)%3]:0x859e51,
+    ({at,point,add,box,stands,pits,trees})=>{
+      pits(-166,155,-1,blue)
+      stands(-175,200,1,[red,white,blue])
+      for(const [a,b,s] of [[255,393,1],[1210,1390,-1],[2180,2320,1],[3350,3500,1],[4930,5110,1]])
+        stands(a,b,s,[red,white,blue],false)
+      trees(1770,2120,1)
+      trees(2450,3150,-1,23)
+      // Observation deck with a curved red canopy and white lattice supports.
+      const a=at(4300),p=point(a,80)
+      const part=(x,y,z,w,h,t,c,tilt=0)=>box(p.x+x,p.y+y,p.z+z,w,h,t,c,tilt)
+      for(const s of [-1,1]){
+        part(s*4,32,0,1.4,74,7,white)
+        for(let i=0;i<8;i++)part(0,4+i*8,s*4,11,.85,.85,white,i%2?PI/4:-PI/4)
+      }
+      part(0,66,0,23,4,17,glass)
+      part(0,63,0,25,1.3,18,white)
+      for(let z=-8;z<=8;z+=2){
+        part(-7,29,z,.85,64,.85,red)
+        for(let i=0;i<10;i++){
+          const t=(i+.5)*PI/20
+          part(5-12*cos(t),61+12*sin(t),z,2.2,.9,.9,red,PI/2-t)
+        }
+        part(12,73,z,14,.9,.9,red)
+      }
+    })
+}
