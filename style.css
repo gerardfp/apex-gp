@@ -218,11 +218,9 @@ dialog::backdrop {
 #brake {
   left: 4%;
   border-color: #ff575c;
-  height: 26vh;
-  width: 28vh;
 }
 #boost {
-  left: calc(4% + 31vh);
+  left: calc(4% + 28vh);
   bottom: 10%;
   height: 16vh;
   width: 13vh;

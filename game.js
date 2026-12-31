@@ -1,3 +1,4 @@
+import {initTiming,recordPassage,interval,gapLabel} from "./timing.mjs"
 import {startingGrid} from "./drivers.mjs"
 import {buildMonza,monzaRunoff,tifosiSound} from "./monza.mjs"
 import {ardennes,spaSigns} from "./spa.mjs"
@@ -937,8 +938,8 @@ function updateTower(){
   $("#rank").textContent=(rank+1)+"º"
   $("#tower").innerHTML=order.map((r,i)=>{
     if(i && Math.abs(i-rank)>1)return ""
-    const gap=Math.round(order[0].d-r.d)
-    const delta=!i?"Líder":r.finish?"Meta":gap>=length?"+"+Math.floor(gap/length)+" V":"+"+gap+" m"
+    const lastLap=r.laps.at(-1)
+    const delta=i ? gapLabel(interval(order[i-1],r,time)) : lastLap ? fmt(lastLap.duration) : "Líder"
     return `<div class="${r===me?"mine":""}"><b>${i+1}</b><strong style="border-color:${grid[r.id].color}">${grid[r.id].code}</strong><span>${delta}</span></div>`
   }).join("")
 }
@@ -949,9 +950,10 @@ function resetGrid(){
   neutral=null
   tilt=0
   paused=false
-  me={d:-6-4*rivals.length,k:100,m:model,id:0,laps:[]}
+  me={d:-6-4*rivals.length,k:100,m:model,id:0}
   positionCar(rivals.length%2?2.6:-2.6)
-  rivals.forEach((r,i)=>Object.assign(r,{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,touching:false,finish:null}))
+  rivals.forEach((r,i)=>Object.assign(r,{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,touching:false}))
+  for(const car of [me,...rivals])initTiming(car,totalLaps*length)
   $("#recover").hidden=true
   $("#split").textContent=""
   time = 0
@@ -1021,6 +1023,7 @@ function update(dt) {
     // Reject only the step into the wall. The opposite pedal remains available.
     Object.assign(me,{x,z,h,l,d,speed:0,blocked:true})
   } else if(me.speed!==0) me.blocked=false
+  recordPassage(me,d,time,dt)
   crossLine(me.laps,d,me.d,length,time,dt,totalLaps)
   for (let r of rivals) {
     let curve = 0
@@ -1032,10 +1035,15 @@ function update(dt) {
       )
     }
     r.speed=rivalSpeed(r.speed,cfg.setup,cfg.level,curve,gradeAt(r.d),dt,r.power,traction,track===20?at(r.d).bank:0)
+    const before=r.d
     r.d+=dt*r.speed
+    recordPassage(r,before,time,dt)
     r.l+=(3.6*sin(time*.45+r.id*4)-r.l)*dt*.6
     contact(me,r,time)
-    if (r.d >= totalLaps * length && !r.finish) r.finish = time-(r.d-totalLaps*length)/r.speed
+    if(!r.finish){
+      crossLine(r.laps,before,r.d,length,time,dt,totalLaps)
+      if(r.laps.length===totalLaps)r.finish=r.laps.at(-1).end
+    }
   }
 }
 function frame(now) {
