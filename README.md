@@ -86,3 +86,9 @@ Los botones Trazada y Espejos responden al contacto de un segundo dedo mientras 
 ### Las Vegas, Madrid y Austin
 
 Ejecuta `npm run editor -- vegas`, `npm run editor -- madrid` o `npm run editor -- austin`. Activa Noche en Las Vegas para ver la iluminación del Strip. El peralte de Madrid usa una transición suave a lo largo de 547 m y alcanza el 24 % según la [referencia de La Monumental](https://hospitality.madring.com/es/f1/discover-la-monumental/). La ubicación sobre el trazado del juego y los entornos low poly son aproximaciones.
+
+### Zandvoort, Hungaroring y Yas Marina
+
+En Zandvoort se conservan los peraltes de las curvas 3 y 14 y el muestreo de la pista cada 2,5 m. Hungaroring combina las colinas arboladas con gradas junto a la chicane. En Yas Marina activa Noche para ver el paso bajo el hotel iluminado. Los entornos son interpretaciones low poly.
+
+Para ajustar pianos, muros y referencias de frenada usa `npm run editor -- zandvoort`, `npm run editor -- hungaroring` o `npm run editor -- yas`.

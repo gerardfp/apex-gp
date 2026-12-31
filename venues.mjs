@@ -487,3 +487,96 @@ export function austinScenery(ctx){
       }
     })
 }
+
+export function zandvoortScenery(ctx){
+  const orange=0xff6909,sand=0xe6ca8c
+  return venue(ctx,d=>[orange,white,blue][Math.floor(d/24)%3],()=>sand,
+    ({at,point,add,block,clear,stands,pits})=>{
+      pits(-160,213,1,orange)
+      stands(-160,272,-1,[orange,white,orange])
+      for(const [a,b,s] of [[333,542,-1],[845,1000,1],[2240,2400,-1],[3090,3220,-1],[3520,3670,-1],[3760,3960,-1]]){
+        stands(a,b,s,[orange,orange,red],false,a===845?6:9)
+        for(let d=a;d<b;d+=25){
+          if(!clear(point(at(d),s*28),21))continue
+          block(d,s*28,12,.18,12,.18,steel)
+          for(let i=0;i<3;i++)block(d+2,s*28,17-i*.87,4,.9,.13,[red,white,blue][i])
+        }
+      }
+      // Keep dune footprints clear of both approaches to the narrow infield.
+      for(const s of [-1,1])for(let d=540;d<3480;d+=26){
+        const l=s*(52+15*sin(d)),p=point(at(d),l)
+        if(!clear(p,36))continue
+        const h=12+6*cos(d)
+        const mound=new T.IcosahedronGeometry(1,0).scale(25,h,24)
+        add(mound,d%3?sand:0x9fba58,p.x,p.y-2,p.z)
+        for(let j=-2;j<=2;j++)block(d+j,l-s*8,h*.63,.33,3,.4,0x829c41,j*.21)
+      }
+    })
+}
+
+export function hungaroringScenery(ctx){
+  return venue(ctx,d=>[red,white,green][Math.floor(d/22)%3],
+    d=>d>2030&&d<2200?green:0xbba16d,
+    ({at,point,add,block,clear,stands,pits,trees})=>{
+      pits(-170,192,1,red)
+      stands(-177,240,-1,[red,white,green])
+      // A folded canopy above the grandstand facing the garages.
+      for(let d=-165;d<235;d+=16){
+        for(const s of [-1,1])block(d+4*s,-23,15,8.6,.6,19,white,s*.28)
+        block(d,-13.6,14,.32,2.4,.32,red)
+      }
+      for(const [a,b,s] of [[280,450,-1],[768,950,1],[2040,2160,-1],[3190,3340,-1],[3470,3600,1],[3700,3940,-1]])
+        stands(a,b,s,[red,white,green],false)
+      for(const s of [-1,1]){
+        for(const [a,b] of [[470,757],[970,2000],[2210,3050]])trees(a,b,s,10)
+        for(let d=490;d<3330;d+=38){
+          const p=point(at(d),s*(74+10*sin(d)))
+          if(!clear(p,55))continue
+          add(new T.IcosahedronGeometry(1,0).scale(46,27+10*sin(d),43),0x487e35,p.x,p.y-7,p.z)
+          for(let j=-2;j<=2;j++)
+            add(new T.ConeGeometry(5,14,6),0x275838,p.x+j*7,p.y+16+5*cos(j+d),p.z)
+        }
+      }
+      for(const [d,s] of [[2064,-1],[2185,1]])for(let j=0;j<4;j++)
+        block(d+j*4,s*9.5,.67,.5,1.35,.5,j%2?white:red)
+    })
+}
+
+export function yasScenery(ctx){
+  const aqua=0x13cdd0
+  return venue(ctx,d=>Math.floor(d/32)%2?0x125886:white,()=>aqua,
+    ({at,point,block,clear,stands,pits,night})=>{
+      pits(-124,149,-1,aqua)
+      stands(-132,180,1,[blue,aqua,white])
+      stands(1210,1390,1,[blue,white,aqua])
+      stands(2440,2600,1,[aqua,white,blue])
+      stands(3470,3750,1,[blue,white,aqua])
+      // Each hotel wing has a curved shell of crossed, luminous ribs.
+      for(const s of [-1,1]){
+        const hue=night?(s<0?0xab61ff:cyan):white
+        for(let i=-8;i<=8;i++){
+          const d=4580+i*6,h=19+14*Math.sqrt(1-(i/9)**2)
+          block(d,s*34,h/2-3,6.4,h+6,30,glass)
+          for(let j=5;j<h;j+=5)block(d,s*18.8,j,6.3,.55,.5,white)
+          block(d,s*34,h,6.5,1.2,33,hue,0,true)
+          for(let j=3;j<h;j+=7)for(const slope of [-1,1])
+            block(d,s*(17.3-1.6*sin(j*PI/h)),j,9.3,.42,.45,hue,slope*.85,true)
+        }
+      }
+      block(4580,0,13,16,6,40,glass)
+      for(const y of [10,16])block(4580,0,y,17,.6,40,white,0,true)
+      for(let j=-8;j<=8;j++)block(4571.8,j*2.2,13,.4,6,.45,night?pink:blue,0,true)
+      // Moored yachts along the marina, behind the outside barrier.
+      for(let d=3780;d<4100;d+=26){
+        if(!clear(point(at(d),46),41))continue
+        block(d,46,-1,36,1.6,63,0x137da0)
+        block(d,31,1,20,3,7,white)
+        block(d,31,3,14,2,6,night?0xffd692:glass,0,night)
+        block(d,31,4.2,15,.55,7,white)
+        block(d,31,5.3,8,2,5,night?0xffd692:glass,0,night)
+        block(d,31,6.4,9,.5,6,white)
+        block(d,31,9,.22,6,.22,steel)
+        block(d,31,12,.5,.5,.5,gold,0,true)
+      }
+    })
+}

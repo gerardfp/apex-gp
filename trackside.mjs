@@ -96,6 +96,20 @@ export function signage({profile,at,point,box}){
         ctx.fillText(label,mid,51,canvas.width*(w>4 ? .72 : .9))
         if(w>4)for(const x of [70,canvas.width-70]){
           ctx.save();ctx.translate(x,48)
+          if(["NL","HU","AE"].includes(profile.flag)){
+            const stripes=profile.flag==="AE"?["#007841","white","#16161d"]:
+              ["#ce1734","white",profile.flag==="NL"?"#17449b":"#167444"]
+            stripes.forEach((c,j)=>{
+              ctx.fillStyle=c
+              ctx.fillRect(-47,-27+j*18,94,18)
+            })
+            if(profile.flag==="AE"){
+              ctx.fillStyle="#ce1734"
+              ctx.fillRect(-47,-27,24,54)
+            }
+            ctx.restore()
+            continue
+          }
           if(profile.flag==="US"||profile.flag==="ES"){
             ctx.fillStyle="#ce1632";ctx.fillRect(-47,-26,94,52)
             if(profile.flag==="ES"){
