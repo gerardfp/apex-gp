@@ -28,7 +28,7 @@ const roster=[
   ["BOT","Valtteri Bottas","Cadillac"],
   ["LIN","Arvid Lindblad","Racing Bulls"],
   ["CAM","Rafael Câmara","Haas"]
-].map(([code,name,team])=>({code,name,team,color:teams[team]}))
+].map(([code,name,team])=>({code,name,team,color:code==="ALO"?"#00a88d":teams[team]}))
 
 export function startingGrid(size,color,alternate){
   const grid=roster.slice(0,size-1)
