@@ -127,15 +127,26 @@ export function crossLine(laps,before,after,length,time,dt,total=3){
   laps.push({end:crossing,duration:crossing-(laps.at(-1)?.end??0)})
 }
 
-// A side rub or a hit from behind must not brake the player.
+// Apply a single speed loss per impact. The car closing the gap takes more.
 // Latch until the cars have separated, including a small hysteresis margin.
 export function contact(me,r,time){
   const gap=r.d-me.d,side=me.l-r.l
   if(Math.abs(gap)>5.3 || Math.abs(side)>2.6)r.touching=false
   if(Math.abs(gap)>=4.85 || Math.abs(side)>=2.13)return
-  if(!r.touching && gap>2 && me.speed>r.speed && time>=(me.nextImpact??0)){
-    me.speed-=Math.min(me.speed*.025,(me.speed-r.speed)*.15)
-    me.nextImpact=time+.8
+  if(!r.touching && time>=(me.nextImpact??0)){
+    const closing=(me.speed-r.speed)*Math.sign(gap)
+    const lateral=Math.min(.04,.02+Math.abs(me.speed-r.speed)*.0008)
+    let playerLoss=lateral,rivalLoss=lateral
+    if(Math.abs(gap)>2 && closing>0){
+      const hitter=Math.min(.10,.04+closing*.002)
+      const struck=Math.min(.025,.01+closing*.0005)
+      const playerHits=me.speed<0 ? gap<0 && Math.abs(me.speed)>r.speed : gap>0
+      playerLoss=playerHits?hitter:struck
+      rivalLoss=playerHits?struck:hitter
+    }
+    me.speed*=1-playerLoss
+    r.speed*=1-rivalLoss
+    me.nextImpact=time+1
   }
   r.touching=true
   let lane=me.l+(side>0?-2.25:2.25)

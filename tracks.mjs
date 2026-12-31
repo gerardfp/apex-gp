@@ -106,3 +106,9 @@ layouts[6].splice(48,31,
   [-518.25,-734],[-510.25,-739],[-505.25,-747],[-505.25,-756],[-510.25,-764],
   [-518.25,-769],[-529,-769],[-548,-760],[-564,-751],[-575,-746],
   [-585,-745],[-594,-749],[-599,-758],[-602,-771],[-605,-787],[-608,-802])
+
+// Baku's opposing straights share a narrow median in the source layout.
+// Offset the return leg to fit the wider game roads and both bridge supports.
+// Taper through the approach and exit, leaving the castle and grid untouched.
+const boulevardShift=[0,4,8,10,10,10,10,9,7,6,6,6,8,11,16,20,22,22,22,22,21,14,4,0]
+layouts[21]=layouts[21].map(([x,z],i)=>[x,z-(boulevardShift[i-58]??0)])

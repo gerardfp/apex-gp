@@ -27,6 +27,14 @@ for(let d=0;d<length;d++){
   assert.equal(frontOff(car(d,0),roadMesh),false,"gap at "+d)
 }
 if(id===21){
+  // Both fences and the 14.6 m bridge supports must fit between the straights.
+  const inbound=Array.from({length:501},(_,i)=>at(4500+i))
+  for(let d=2000;d<=2430;d++){
+    const p=at(d)
+    assert.ok(inbound.every(q=>p.distanceToSquared(q)>30**2),"median too narrow at "+d)
+  }
+  assert.ok(Math.abs(length-6003)<1)
+
   for(const lap of [-1,0,1,2])for(const side of [-1,1]){
     const d=2627+lap*length
     assert.equal(touchesWall(car(d,side*1.5),walls),false)
