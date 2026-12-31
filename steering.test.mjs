@@ -85,3 +85,21 @@ crossLine(laps,99,101,100,13,2)
 crossLine(laps,199,201,100,25,2)
 crossLine(laps,299,301,100,37,2)
 assert.deepEqual(laps.map(l=>l.duration),[10,14,12])
+
+import {contact,zandBank} from "./steering.mjs"
+for(const d of [-3,0,3]){
+  const player={speed:80,d:0,l:0}
+  const rival={speed:40,d,l:0}
+  for(let i=0;i<200;i++){
+    rival.l=0
+    contact(player,rival,i*.016)
+  }
+  assert.equal(player.speed,d===3?78:80)
+}
+assert.equal(zandBank(0),0)
+assert.ok(zandBank(918)>.32 && zandBank(3850)<-.32)
+for(let d=0;d<4259;d++)assert.ok(Math.abs(zandBank(d+1)-zandBank(d))<.007)
+for(const setup of [0,1,2]){
+  const top=topSpeed(setup)
+  assert.equal(pedalSpeed(0,{gas:true},false,top,.016,1,.78),rivalSpeed(0,setup,2,0,0,.016,1,.78))
+}

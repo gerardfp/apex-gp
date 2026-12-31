@@ -4,7 +4,8 @@ import {monacoScenery,monacoSigns} from "./monaco.mjs"
 import {height,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
-import { readWheel, drive, locate, pedalSpeed, frontOff, roadEdges, kerbEdge, topSpeed, gridPower, rivalSpeed, crossLine } from "./steering.mjs"
+import {racingLine,mirrorView,rainfall,floodlights} from "./race-effects.mjs"
+import { contact, zandBank, readWheel, drive, locate, pedalSpeed, frontOff, roadEdges, kerbEdge, topSpeed, gridPower, rivalSpeed, crossLine } from "./steering.mjs"
 import * as T from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 const $ = (s) => document.querySelector(s),
@@ -35,6 +36,7 @@ let cfg = {
   sound: true,
   sens: 2,
   cockpit:true,
+  night:false, rain:false, line:false, mirror:false,
 
   seasons: {},
   best: {},
@@ -95,7 +97,8 @@ const renderer = new T.WebGLRenderer({
   cam = new T.PerspectiveCamera(36, 1, 0.1, 600)
 const sun = new T.DirectionalLight(0xffedd6, 2.25)
 sun.position.set(-5, 9, 4)
-scene.add(sun, new T.HemisphereLight(0xfffaff, 0x9483cd, 1.7))
+const ambient=new T.HemisphereLight(0xfffaff, 0x9483cd, 1.7)
+scene.add(sun,ambient)
 const black = 0x141627,
   dark = 0x303345,
   white = 0xfafaff
@@ -386,6 +389,7 @@ $("#view").onpointermove = (e) => {
 window.addEventListener("pointerup", () => (drag = null))
 function dispose(obj) {
   obj.traverse((m) => {
+    if(m.isInstancedMesh)m.dispose()
     m.geometry?.dispose()
     m.material?.map?.dispose()
     m.material?.dispose()
@@ -471,7 +475,16 @@ function selector(key,label,min,max){
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><p>Mantén pulsado el rayo para usar el KERS. Frena para recargarlo.</p>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}Gira la tablet como un volante. Frena antes de la curva y endereza al salir.</p><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  for(const [key,id] of [["night","#night"],["rain","#wet"]]){
+    const button=$(id)
+    button.setAttribute("aria-pressed",cfg[key])
+    button.onclick=()=>{
+      cfg[key]=!cfg[key]
+      button.setAttribute("aria-pressed",cfg[key])
+      save()
+    }
+  }
   $("#back").onclick = season?modes:chooseTrack
   if(!season) for(const key of ["pilots","rounds"]) $("#"+key).onchange=e=>{
     cfg[key]=Number(e.target.value)
@@ -541,6 +554,7 @@ function at(d) {
   return {
     x: a.x + (b.x - a.x) * f,
     z: a.z + (b.z - a.z) * f,
+    bank:a.bank+(b.bank-a.bank)*f,
     y:a.y+(b.y-a.y)*f,
     h: a.h + diff(b.h - a.h) * f,
   }
@@ -549,7 +563,7 @@ function diff(x) {
   return Math.atan2(sin(x), cos(x))
 }
 function point(p, l, y = 0) {
-  return new T.Vector3(p.x - sin(p.h) * l, y+p.y, p.z - cos(p.h) * l)
+  return new T.Vector3(p.x - sin(p.h) * l, y+p.y+(p.bank||0)*clamp(l,-15,15), p.z - cos(p.h) * l)
 }
 let roadMesh,frameId
 let mapDots
@@ -568,7 +582,22 @@ function createMap() {
     names.map((_,i)=>`<circle stroke="#10152b" stroke-width="${unit*1.6}" fill="${i===names.length-1?"#ffdf32":"#ff655f"}" r="${unit*(i===names.length-1?6:3.6)}"/>`).join("")
   mapDots=Array.from(map.querySelectorAll("circle")).reverse()
 }
-let animateCrowd, crowdAudio
+let animateCrowd, crowdAudio, guide, traction
+function aids(){
+  guide.visible=cfg.line
+  $("#mirror").hidden=!cfg.mirror
+  for(const key of ["line","mirror"]){
+    const button=$("#"+key+"Toggle")
+    button.setAttribute("aria-pressed",cfg[key])
+    button.onclick=()=>{
+      cfg[key]=!cfg[key]
+      aids()
+      save()
+    }
+  }
+}
+$("#aids").onpointerdown=e=>e.stopPropagation()
+let lastRain=0
 function circuit() {
   const monza=track===7
   const spa=track===8
@@ -585,7 +614,10 @@ function circuit() {
     p.h = Math.atan2(v.z, -v.x)
     return p
   })
-  path.forEach((p,i)=>p.y=height(track,i/2048))
+  path.forEach((p,i)=>{
+    p.y=height(track,i/2048)
+    p.bank=tracks[track]==="Zandvoort"?zandBank(length*i/2048):0
+  })
   createMap()
   if(tracks[track]==="Suzuka"){
     path.forEach((p,i)=>{
@@ -593,9 +625,13 @@ function circuit() {
     })
   }
   let { add, box, finish } = builder(),
-    n = Math.ceil(length / (monza?3.5:5)),
+    n = Math.ceil(length / (monza?3.5:tracks[track]==="Zandvoort"?2.5:5)),
     ground = monza?0x659947:spa?0x589345:monaco?0xb0a99b:[0x37b590, 0xf29855, 0x68bb52][theme]
   roadMesh=roadEdges(at,length,n)
+  traction=cfg.rain ? .78 : 1
+  const fixtures=[]
+  guide=racingLine(at,point,length,n,topSpeed(cfg.setup),[34,31,28][cfg.setup]*traction)
+  aids()
   if(monaco){
     monacoScenery({box,add,at,point,path,length})
   }else{
@@ -629,6 +665,13 @@ function circuit() {
   for (let i = 0; i < n; i++) {
     let a = at((length * i) / n),
       b = at((length * (i + 1)) / n)
+    if(cfg.night && i%10===0 && !(monaco && i*length/n>1540 && i*length/n<1900)){
+      const side=i%20?1:-1
+      const base=point(a,side*12.6)
+      box(base.x,base.y+4.4,base.z,.21,8.8,.21,0x65768a)
+      const p=point(a,side*11,8.9+a.bank*side*1.6)
+      fixtures.push({p,h:a.h})
+    }
     function strip(l, r, c, y = 0, dropL=0, dropR=0) {
       let g = new T.BufferGeometry().setFromPoints([
         point(a, l, -dropL),
@@ -667,8 +710,12 @@ function circuit() {
         strip(15,25,ground,0,0,12)
       }
     }
-    const asphalt=monaco&&i*length/n>1540&&i*length/n<1900?0x252739:0x414458, dash=!monza&&!spa&&i%3===0?0xababbb:asphalt
-    strip(-3.93,3.93,asphalt)
+    const light=cfg.night?[0x69728d,0x646e88,0x545e78,0x47546c,0x414b64,0x3c465e][Math.min(i%10,10-i%10)]:0
+    const asphalt=monaco&&i*length/n>1540&&i*length/n<1900?0x252739:
+      cfg.night?light:cfg.rain?0x333e51:0x414458, dash=!monza&&!spa&&i%3===0?0xababbb:asphalt
+    if(a.bank || b.bank){
+      for(let j=0;j<4;j++)strip(-3.93+j*1.965,-3.93+(j+1)*1.965,asphalt)
+    }else strip(-3.93,3.93,asphalt)
     for (let s of [-1, 1]) {
       function band(inner,outer,color){
         if(s<0)strip(-outer,-inner,color)
@@ -774,6 +821,8 @@ function circuit() {
   animateCrowd=attachMonza?.(world)
   if(spa)spaSigns(world,at)
   if(monaco)monacoSigns(world,at)
+  world.add(guide)
+  floodlights(world,fixtures)
   scene.add(world)
   scene.fog = monza ? new T.Fog(0xd2e6f5,90,430) : spa ? new T.Fog(0xadd4ee,105,535) : new T.Fog([0xffcec1, 0xffdb94, 0xbcecff][theme], 55, 265)
   document.body.style.background =
@@ -784,6 +833,15 @@ function circuit() {
       "#288af0,#7fceff 20%,#bcecff",
     ][theme] +
     " 36%)"
+  $("#rain").hidden=!cfg.rain
+  if(cfg.night || cfg.rain){
+    scene.fog=new T.Fog(cfg.night?0x111931:0x93a8bc,35,cfg.rain?182:290)
+    document.body.style.background=cfg.night?"linear-gradient(#05071b,#18294e 33%,#111931 55%)":"linear-gradient(#40546c,#93a8bc 40%)"
+    sun.intensity=cfg.night ? .78 : 1.15
+    sun.color.set(cfg.night?0xadcaff:0xe0edff)
+    ambient.intensity=cfg.night?1.12:1.65
+    world.material.roughness=cfg.rain ? .28 : .65
+  }
 }
 let lastReading = 0, denied=false, flat=false
 function sensorStatus(){
@@ -883,7 +941,7 @@ function resetGrid(){
   paused=false
   me={d:-6-4*rivals.length,k:100,m:model,id:0,laps:[]}
   positionCar(rivals.length%2?2.6:-2.6)
-  rivals.forEach((r,i)=>Object.assign(r,{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,finish:null}))
+  rivals.forEach((r,i)=>Object.assign(r,{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,touching:false,finish:null}))
   $("#recover").hidden=true
   $("#split").textContent=""
   time = 0
@@ -931,22 +989,23 @@ function recover() {
   positionCar(0)
   $("#recover").hidden = true
 }
-play.addEventListener("pointerdown",recover,true)
+play.addEventListener("pointerdown",recover)
 $("#recover").onclick = recover
 function update(dt) {
   time += dt
+  const bank=track===20?at(me.d).bank:0
   const steer = keys.left ? -1 : keys.right ? 1 : tilt
   const boosting = keys.boost && me.k > 0 && !keys.brake && me.speed>=0
   me.k = clamp(me.k + dt * (boosting ? -27 : keys.brake && me.speed>0 ? 13 : 1.6), 0, 100)
   const max = topSpeed(cfg.setup) + (boosting ? 22 : 0)
-  me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},frontOff(me,roadMesh),max,dt)
+  me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},frontOff(me,roadMesh),max,dt,1,traction)
   if(me.speed!==0){
     const gravity=9.81*gradeAt(me.d)*cos(me.h-at(me.d).h)
     me.speed=Math.sign(me.speed)*Math.max(0,Math.abs(me.speed)-Math.sign(me.speed)*gravity*dt)
   }
   me.profile=cfg.sens
   const {x,z,h,l,d}=me
-  drive(me,steer,cfg.setup,dt)
+  drive(me,steer,cfg.setup,dt,traction,bank)
   const road=locate(me,at)
   if(Math.abs(me.l)>11.5-1.6*Math.abs(sin(me.h-road.h))){
     // Reject only the step into the wall. The opposite pedal remains available.
@@ -962,13 +1021,10 @@ function update(dt) {
           (1 - dist / 150),
       )
     }
-    r.speed=rivalSpeed(r.speed,cfg.setup,cfg.level,curve,gradeAt(r.d),dt,r.power)
+    r.speed=rivalSpeed(r.speed,cfg.setup,cfg.level,curve,gradeAt(r.d),dt,r.power,traction,track===20?at(r.d).bank:0)
     r.d+=dt*r.speed
     r.l+=(3.6*sin(time*.45+r.id*4)-r.l)*dt*.6
-    if (Math.abs(r.d - me.d) < 4.85 && Math.abs(r.l - me.l) < 2.13) {
-      r.l = clamp(me.l + (me.l > r.l ? -2.3 : 2.3), -8, 8)
-      me.speed *= 0.85
-    }
+    contact(me,r,time)
     if (r.d >= totalLaps * length && !r.finish) r.finish = time-(r.d-totalLaps*length)/r.speed
   }
 }
@@ -988,11 +1044,15 @@ function frame(now) {
     }
   for (let r of [me, ...rivals]) {
     let p = at(r.d)
-    r.m.rotation.z=-Math.atan(gradeAt(r.d)*(r===me?cos(me.h-p.h):1))
+    const heading=r===me?me.h-p.h:0
+    const grade=gradeAt(r.d)+(p.bank?r.l*(at(r.d+4).bank-at(r.d-4).bank)/8:0)
+    r.m.rotation.order="YXZ"
+    r.m.rotation.x=Math.atan(p.bank*cos(heading)+grade*sin(heading)*(p.bank?1:0))
+    r.m.rotation.z=-Math.atan(grade*cos(heading)-p.bank*sin(heading))
     mapDots[r.id].setAttribute("cx",p.x)
     mapDots[r.id].setAttribute("cy",p.z)
     if (r === me) {
-      model.position.set(me.x, p.y, me.z)
+      model.position.set(me.x, p.y+p.bank*me.l, me.z)
       model.rotation.y = me.h
     } else {
       r.m.position.copy(point(p, r.l))
@@ -1001,20 +1061,22 @@ function frame(now) {
   }
   if(cfg.cockpit){
     onboardCar.position.copy(model.position)
-    onboardCar.rotation.y=me.h
+    onboardCar.rotation.copy(model.rotation)
     steeringWheel.rotation.x=-me.wheel*1.05
     const gear=Math.min(8,1+Math.floor(Math.abs(me.speed)/11))
     const mask=[0,6,91,79,102,109,125,7,127][gear]
     steeringWheel.children.forEach((segment,i)=>segment.visible=!!(mask&(1<<i)))
     const grade=gradeAt(me.d,8)*cos(me.h-at(me.d).h)
     // Mount the camera rigidly to the halo through compression and crests.
-    onboardCar.rotation.z=-Math.atan(grade)
+    if(track!==20 || !at(me.d).bank)onboardCar.rotation.z=-Math.atan(grade)
     cam.position.set(.74,1.47,0).applyQuaternion(onboardCar.quaternion).add(onboardCar.position)
     const target=haloTarget.set(-9.26,-.55,0).applyQuaternion(onboardCar.quaternion).add(onboardCar.position)
+    cam.up.set(0,1,0).applyQuaternion(onboardCar.quaternion)
     cam.lookAt(target)
   }else{
-  cam.position.set(me.x + 9 * cos(me.h), 4.2+at(me.d-9).y, me.z - 9 * sin(me.h))
-  cam.lookAt(me.x - 10 * cos(me.h), 0.53+at(me.d+10).y, me.z + 10 * sin(me.h))
+  cam.up.set(0,1,0)
+  cam.position.set(me.x + 9 * cos(me.h), 4.2+at(me.d-9).y+at(me.d-9).bank*me.l, me.z - 9 * sin(me.h))
+  cam.lookAt(me.x - 10 * cos(me.h), 0.53+at(me.d+10).y+at(me.d+10).bank*me.l, me.z + 10 * sin(me.h))
   }
   $("#recover").hidden = !frontOff(me,roadMesh)
   animateCrowd?.(time-count)
@@ -1031,6 +1093,11 @@ function frame(now) {
   if (osc) {
     osc.frequency.value = 64 + (Math.abs(me.speed) % 23) * 5 + Math.abs(me.speed) * 1.7
     gain.gain.value = cfg.sound ? 0.055 : 0
+  }
+  if(cfg.mirror)mirrorView($("#mirror"),renderer,scene,me,onboardCar,guide)
+  if(cfg.rain && now-lastRain>33){
+    rainfall($("#rain"),now/1000,Math.abs(me.speed))
+    lastRain=now
   }
   render()
   if (me.d >= length * totalLaps) finishRace()
@@ -1142,7 +1209,11 @@ function home() {
   window.addEventListener("devicemotion", sensor)
   dispose(onboardCar)
   model.visible=true
-  model.rotation.z=0
+  model.rotation.set(0,0,0,"XYZ")
+  cam.up.set(0,1,0)
+  sun.intensity=2.25
+  sun.color.set(0xffedd6)
+  ambient.intensity=1.7
   crowdAudio?.dispose()
   crowdAudio=null
   animateCrowd=null

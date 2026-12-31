@@ -41,7 +41,7 @@ export function terrainGrid(path) {
       for(let i=Math.floor(x)-2;i<=Math.ceil(x)+2;i++){
         const idx=j*(cols+1)+i
         const dist=Math.hypot(i-x,j-z)*step
-        ys[idx]=Math.min(ys[idx],p.y-1.1+Math.max(0,dist-39)*.3)
+        ys[idx]=Math.min(ys[idx],p.y-1.1-15*Math.abs(p.bank||0)+Math.max(0,dist-39)*.3)
       }
   }
   // Fill the distant infield by propagating neighbouring heights.

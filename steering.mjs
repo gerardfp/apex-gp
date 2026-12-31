@@ -26,12 +26,12 @@ export function readWheel(a, rotation, center, sensitivity, reverse) {
 }
 
 // World-space motion. No track data feeds the steering.
-export function drive(car, input, setup, dt) {
+export function drive(car, input, setup, dt, traction=1, bank=0) {
   const v = car.speed
   const response = (Math.abs(input) < Math.abs(car.wheel) ? 18 : 10) * [0.65,1,1.8][car.profile ?? 1]
   car.wheel += (input - car.wheel) * (1 - Math.exp(-response * dt))
   if (Math.abs(car.wheel) < 0.001) car.wheel = 0
-  const grip = [34, 31, 28][setup]
+  const grip = [34, 31, 28][setup]*traction - Math.sign(car.wheel)*9.81*bank
   const yaw = car.wheel * Math.sign(v) * Math.min(Math.abs(v) / 12, 1.65, grip / Math.max(Math.abs(v), 1)) * dt
   car.x -= Math.cos(car.h - yaw / 2) * v * dt
   car.z += Math.sin(car.h - yaw / 2) * v * dt
@@ -50,15 +50,15 @@ export function locate(car, at) {
 }
 
 // Surface resistance limits top speed without cancelling the engine at rest.
-export function pedalSpeed(v, keys, grass, max, dt, power=1) {
+export function pedalSpeed(v, keys, grass, max, dt, power=1, traction=1) {
   if (keys.brake) {
-    if (v>0) return Math.max(0,v-42*dt)
+    if (v>0) return Math.max(0,v-42*dt*traction)
     return Math.max(grass?-6:-10,v-8*dt)
   }
   if (keys.gas || keys.boost) {
     const limit=grass?14:max
     if(v>limit) return Math.max(limit,v-(grass?32:15)*dt)
-    return Math.min(limit,v+dt*(v<0?32:grass?8:keys.boost?32:16*power))
+    return Math.min(limit,v+dt*(v<0?32:grass?8:keys.boost?32*traction:16*power*traction))
   }
   return Math.sign(v)*Math.max(0,Math.abs(v)-(grass?24:7)*dt)
 }
@@ -113,10 +113,10 @@ export function gridPower(slot,count){
   if(slot===3)return .985
   return .985-.085*(slot-3)/(count-3)
 }
-export function rivalSpeed(v,setup,level,curve,grade,dt,power=1){
+export function rivalSpeed(v,setup,level,curve,grade,dt,power=1,traction=1,bank=0){
   const max=topSpeed(setup)*power
-  const target=max/(1+curve*cornerPenalty[level]*[.87,1,1.15][setup])
-  const next=v>target ? Math.max(target,v-42*dt) : Math.min(target,pedalSpeed(v,throttle,false,max,dt,power))
+  const target=max/(1+curve*cornerPenalty[level]*[.87,1,1.15][setup]/(traction+Math.abs(bank)*.32))
+  const next=v>target ? Math.max(target,v-42*dt*traction) : Math.min(target,pedalSpeed(v,throttle,false,max,dt,power,traction))
   return Math.max(0,next-9.81*grade*dt)
 }
 export function crossLine(laps,before,after,length,time,dt,total=3){
@@ -124,4 +124,28 @@ export function crossLine(laps,before,after,length,time,dt,total=3){
   if(before>=line || after<line || laps.length>=total)return
   const crossing=time-dt*(after-line)/(after-before)
   laps.push({end:crossing,duration:crossing-(laps.at(-1)?.end??0)})
+}
+
+// A side rub or a hit from behind must not brake the player.
+// Latch until the cars have separated, including a small hysteresis margin.
+export function contact(me,r,time){
+  const gap=r.d-me.d,side=me.l-r.l
+  if(Math.abs(gap)>5.3 || Math.abs(side)>2.6)r.touching=false
+  if(Math.abs(gap)>=4.85 || Math.abs(side)>=2.13)return
+  if(!r.touching && gap>2 && me.speed>r.speed && time>=(me.nextImpact??0)){
+    me.speed-=Math.min(me.speed*.025,(me.speed-r.speed)*.15)
+    me.nextImpact=time+.8
+  }
+  r.touching=true
+  let lane=me.l+(side>0?-2.25:2.25)
+  if(Math.abs(lane)>9)lane=me.l-Math.sign(me.l)*2.25
+  r.l=lane
+}
+
+export function zandBank(d){
+  function rise(center,flat,ramp){
+    const t=Math.max(0,Math.min(1,(Math.abs(d-center)-flat)/ramp))
+    return (1+Math.cos(Math.PI*t))/2
+  }
+  return Math.tan(Math.PI/10*(rise(918,34,75)-rise(3850,67,105)))
 }

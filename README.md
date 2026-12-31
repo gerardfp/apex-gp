@@ -39,3 +39,9 @@ Si el navegador abandona la pantalla completa al cambiar de aplicación, pulsa R
 ## Monza
 
 Carteles de 150, 100 y 50 metros antes de Rettifilo, Roggia, Ascari y Parabólica. El ambiente de las gradas se genera localmente, con banderas animadas y sonido de público ligado a la distancia. Se puede silenciar desde el garaje. [Referencia del trazado](https://www.monzanet.it/tracciato-pista-monza/).
+
+### Condiciones y ayudas
+
+Antes de salir puedes combinar Noche y Lluvia. En mojado se reduce el agarre, la aceleración y la capacidad de frenada tanto para ti como para los rivales. En carrera pulsa Trazada o Espejo sobre el freno. El verde recomienda acelerar, el amarillo moderar la velocidad y el rojo frenar. La guía estima el ritmo por tramo según las curvas, la configuración y el piso. El retrovisor usa una segunda cámara de baja resolución. Las opciones se guardan en el navegador.
+
+Zandvoort incluye una aproximación al peralte de las curvas 3 y 14, con transiciones suaves y hasta 18 grados. El modelo modifica la inclinación de la calzada, el coche y el agarre en curva.

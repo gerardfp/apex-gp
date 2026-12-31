@@ -73,9 +73,18 @@ const assert = require("node:assert")
     await page.waitForSelector('[data-color="3"].on')
     for(const [size,laps] of [[22,99],[2,1]]){
       await tap("#next","#quick","#t7")
+      if(size===22)await tap("#night","#wet")
       await page.selectOption("#pilots",String(size))
       await page.selectOption("#rounds",String(laps))
       await tap("#start","#pause","#restart")
+      if(size===22){
+        await tap("#lineToggle","#mirrorToggle")
+        assert.equal(await page.isVisible("#rain"),true)
+        assert.equal(await page.isVisible("#mirror"),true)
+        assert.equal(await page.getAttribute("#lineToggle","aria-pressed"),"true")
+        await tap("#lineToggle","#mirrorToggle")
+        assert.equal(await page.isVisible("#mirror"),false)
+      }
       assert.equal(await page.innerText("#lap"),"1/"+laps)
       assert.equal(await page.innerText("#rank"),size+"º")
       assert.equal(await page.locator("#map circle").count(),size)
