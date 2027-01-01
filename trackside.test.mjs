@@ -1,3 +1,4 @@
+import {streetAxes} from "./vall-crossings.mjs"
 import {monacoProfile} from "./monaco.mjs"
 import {monumentalBank} from "./venues.mjs"
 import {readFileSync} from "node:fs"
@@ -42,6 +43,16 @@ if(id===6){
 if(id===44){
   // Check low side roads and pavements as well as building corners.
   const surfaces=new Set([0x535363,0xd4b69d,0xc3b2a1])
+  const axes=streetAxes(at)
+  assert.equal(axes.filter(a=>a.major).length,12)
+  assert.equal(axes.filter(a=>!a.major).length,57)
+  const sightlines=[]
+  for(const a of axes)for(let i=12;i<=60;i+=2){
+    for(const k of [-1,0,1])sightlines.push({
+      x:a.p.x+i*Math.cos(a.yaw)+k*Math.sin(a.yaw),
+      z:a.p.z-i*Math.sin(a.yaw)+k*Math.cos(a.yaw),d:a.d,i
+    })
+  }
   let surfaceCount=0
   const {vallScenery}=await import("./vall.mjs")
   const samples=curve.getSpacedPoints(Math.round(length))
@@ -50,6 +61,12 @@ if(id===44){
     if(pavement)surfaceCount++
     else if(h<5||y-h/2>2)return
     const c=Math.cos(yaw),s=Math.sin(yaw)
+    if(!pavement&&w>2)for(const q of sightlines){
+      const u=q.x-x,v=q.z-z
+      if(Math.abs(u)+Math.abs(v)>w+t+2)continue
+      assert.ok(Math.abs(u*c-v*s)>=w/2||Math.abs(u*s+v*c)>=t/2,
+        "blocked street at "+q.d+" depth "+q.i)
+    }
     for(let i=0;i<samples.length;i++){
       const u=samples[i].x-x,v=samples[i].z-z
       if(Math.abs(u)+Math.abs(v)>w+t+24)continue
@@ -59,7 +76,7 @@ if(id===44){
       assert.ok(Math.hypot(dx,dz)>clearance,"La Vall "+(pavement?"pavement":"building")+" at "+i)
     }
   }})
-  assert.equal(surfaceCount,3*(57+7))
+  assert.equal(surfaceCount,3*axes.length)
   // Andalusia is straight between the rounded junctions.
   for(let d=3260;d<=3740;d+=5)assert.ok(Math.abs(at(d).h-at(3500).h)<.0001)
   for(const d of [1780,2152,2370])for(const side of [-1,1]){
