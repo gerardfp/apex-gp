@@ -99,11 +99,16 @@ export const blocks=[
 // Continuations seen straight ahead when the race turns away.
 // [lap metres, east, south, eastward direction, southward direction]
 export const continuations=[
+  [1005,1636,945,-64,-1], // CV-230 beyond the turn into Sant Josep
   [2109,2677,941,54,6],    // Ramón Pallarés
   [2109,2677,941,10,38],   // Mestre Chapí, south
   [2189,2655,855,-12,-51], // Mestre Chapí, north
   [2189,2655,855,-81,23],  // Blasco Ibáñez
+  [2292,2772,821,65,-19], // Straight on along Blasco Ibáñez
   [2292,2772,821,16,59],   // Xacó, south
   [2472,2723,645,-41,13],  // Segorbe, west
+  [3820,3796,1255,42,55], // Far side of the Andalucía junction
+  [3820,3796,1255,63,5],  // Cor de Jesús, east
+  [5102,2728,1476,50,10], // Opposite arm of Sud-oest
   [5102,2728,1462,0,15]   // Jaume I, south
 ]

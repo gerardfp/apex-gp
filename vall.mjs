@@ -2,6 +2,7 @@ import * as T from "three"
 import {vallPoint} from "./vall-layout.mjs"
 import {streets as sideStreets,opening,blocks,continuations} from "./vall-streets.mjs"
 import {houseFront,section} from "./trackside.mjs"
+import {streetAxes,streetMouths,obstructs} from "./vall-crossings.mjs"
 import {venue} from "./venues.mjs"
 
 const stone=0xe0b57c,cream=0xffedcd,tile=0xbe5033,teal=0x007967,blue=0x1758a6
@@ -33,7 +34,9 @@ function streetHouses(kit){
       const t=(i+.5)/count,d=start+(end-start)*t
       const center=p.clone().lerp(q,t)
       center.y=kit.at(d).y
-      const {part,detail}=frontage(kit,center,yaw)
+      const front=frontage(kit,center,yaw)
+      if(obstructs(kit.axes,front.pos(0,0,-5),yaw,w,10))continue
+      const {part,detail}=front
       const floors=n%3===0?2:1,h=3.45+3*floors
       if(d>2348&&d<2400&&s<0){
         part(0,1.1,-3.6,w+.12,3,.42,0xd4b68f)
@@ -46,6 +49,11 @@ function streetHouses(kit){
       if(d>2115&&d<2160&&s>0){
         part(0,1.25,-.2,w+.08,4.6,.45,0xf0e9d8)
         part(0,3.8,-.2,w+.08,1.2,.45,0xbda991)
+        for(const x of [-w/4,w/4]){
+          part(x,2,.05,1.7,1.55,.09,0x596168)
+          part(x,1.18,.1,1.9,.13,.3,cream)
+          for(let k=-3;k<=3;k++)part(x+k*.25,2,.14,.065,1.6,.08,0x242830)
+        }
         continue
       }
       const color=d>2295&&d<2340&&s<0?0xf3a58f:
@@ -136,6 +144,23 @@ function streetSpan(path,origin,yaw,halfWidth,length){
 }
 
 // The street continues past the turn even when the circuit does not.
+function turnBoards(kit){
+  const placed=new Set()
+  for(const {major,d,side} of kit.axes){
+    if(!major||placed.has(d))continue
+    placed.add(d)
+    const sec=section(kit.profile,d)
+    const offset=Math.max(sec.edge+1.6,side<0?sec.left:sec.right)
+    const p=kit.point(kit.at(d),side*offset)
+    const {part}=frontage(kit,p,kit.at(d-27).h+PI/2)
+    part(0,1.16,0,2.4,.94,.13,0x151d2b)
+    for(const x of [-.54,.54]){
+      part(x,.36,0,.1,.86,.12,0x484d54)
+      for(const k of [-1,1])part(x,1.16+k*.17,.1,.57,.15,.07,0xffcc18,side*k*.72)
+    }
+  }
+}
+
 function crossStreets(kit,terrain){
   for(const [d,x,z,u,v] of continuations){
     const [east,south]=vallPoint(x,z),[ex,sz]=vallPoint(x+u,z+v)
@@ -143,29 +168,43 @@ function crossStreets(kit,terrain){
     const yaw=Math.atan2(south-sz,ex-east)
     const {part,pos}=frontage(kit,p,yaw)
     for(let i=12;i<=72;i+=12)terrain.push(pos(i,0,0))
-    const [start,end]=streetSpan(kit.path,p,yaw,7.05,74)
+    // Origins use the true junction, sometimes beyond the rounded corner.
+    const [first,last]=streetSpan(kit.path,pos(-32,0,0),yaw,7.05,106)
+    const start=first-32,end=last-32
     const mid=(start+end)/2
     if(end<=start)continue
-    part(mid,-.63,0,end-start,1.1,10,0x535363)
+    part(mid,-.55,0,end-start,1.1,10,0x535363)
+    for(let i=Math.max(start+8,15);i<end-2;i+=8)part(i,.028,0,3,.035,.16,0xe6e1d4)
+    for(let i=-4;i<=4;i++)part(Math.max(9,start+4),.088,i,2.4,.03,.48,0xece7dd)
     for(const s of [-1,1]){
-      part(mid,-.61,s*6,end-start,1.2,2.1,0xc3b2a1)
+      part(mid,-.51,s*6,end-start,1.2,2.1,0xc3b2a1)
       for(let j=0;j<4;j++){
         const q=pos(14+j*17,0,s*13)
-        if(!kit.clear(q,18))continue
+        if(!kit.clear(q,18)||obstructs(kit.axes,q,yaw,17,12))continue
         const house=frontage(kit,q,yaw+(s>0?PI:0))
+        if(d===1005){
+          house.part(0,.1,5.5,17,3,.6,0xfff6df)
+          house.part(0,2,4.9,17,1.6,1.7,0x567839)
+          if(j%2){
+            house.part(0,1.5,-1,12,7,9,cream)
+            for(const k of [-1,1])house.part(k*3.1,5.9,-1,6.8,.4,10,tile,-k*.32)
+          }
+          continue
+        }
         const h=7+3*((d+j+s)%3)
         house.part(0,h/2-2,0,17,h+4,12,[cream,0xe29d74,0xc0d0d5,0xf5c587][(d+j+s)%4])
         house.detail(0,h,0,17.4,.37,12.5,tile)
         for(let y=1.6;y<h;y+=3){
-          if(j<2)for(const z of [-4,0,4])house.detail(s*8.56,y,z,.17,2,1.8,0x354956)
+          for(const z of [-4,0,4])house.detail(s*8.56,y,z,.17,2,1.8,0x354956)
           for(const k of [-6,-2,2,6])house.detail(k,y,6.08,1.9,2,.18,0x3e5164)
           house.detail(0,y-1.1,6.16,16.9,.18,.46,cream)
         }
       }
     }
+    if(d===1005)continue
     // A recessed city block closes the view down the side street.
     const q=pos(86,0,0)
-    if(!kit.clear(q,32))continue
+    if(!kit.clear(q,32)||obstructs(kit.axes,q,yaw-PI/2,49,14))continue
     const back=frontage(kit,q,yaw-PI/2)
     back.part(0,5,0,49,20,14,0xd4a582)
     for(const y of [2,5,8,11,14])back.detail(0,y,7.1,47,1.6,.24,0x43556a)
@@ -187,7 +226,7 @@ function junctions(kit,terrain){
       part(mid,-.27,side*4.55,end-start,.72,1.55,0xd4b69d)
       for(const x of [25,41,57]){
         const q=pos(x,0,side*10)
-        if(!clear(q,21))continue
+        if(!clear(q,21)||obstructs(kit.axes,q,yaw,16,9))continue
         const row=frontage(kit,q,yaw+(side>0?PI:0))
         const h=7+3*((d+x+side)%3)
         row.part(0,h/2-2,0,16,h+4,9,[cream,0xe29d74,0xc0d0d5,0xf5c587][(d+Math.ceil(x/8)+side)%4])
@@ -232,7 +271,7 @@ function houses(kit){
       const a=at(mid),offset=paseo&&s<0?33:avenue?20:17.2
       if(opening(mid,s,offset,w/2-.6))continue
       const p=point(a,s*offset)
-      if(!clear(p,Math.hypot(w/2,6.65)+8.15))continue
+      if(!clear(p,Math.hypot(w/2,6.65)+8.15)||obstructs(kit.axes,p,a.h,w,11))continue
       const {part,detail}=frontage(kit,p,a.h+(s<0?PI:0))
       // Whitewashed townhouses with indigo surrounds, inspired by Casa Azul.
       if(!avenue&&n%19===2&&mid>1580&&mid<2490){
@@ -292,7 +331,7 @@ function houses(kit){
   }
 }
 
-function streets({at,point,block,light,clear,box,add,trees}){
+function streets({at,point,block,light,clear,box,add,trees,axes}){
   const stucco=[0xf1ba83,0xffe8c1,0xe29b81,0xf5cd8c,0xa9d0c3,0xf3dbbf]
   for(const s of [-1,1]){
     trees(475,755,s,16)
@@ -303,7 +342,7 @@ function streets({at,point,block,light,clear,box,add,trees}){
     if(opening(d,s,49,15))continue
     if(d>4882&&d<5172||d>2010&&d<2534)continue
     if(s===1&&(d<1750||d>3992&&d<4492||d>4642&&d<4902))continue
-    if(!clear(point(at(d),s*49),36))continue
+    if(!clear(point(at(d),s*49),36)||obstructs(axes,point(at(d),s*49),at(d).h,31,21))continue
     const h=10+5*sin(d)
     block(d,s*49,h/2-3,31,h+6,21,stucco[d%5])
     block(d,s*49,h,32,.65,22,tile)
@@ -311,7 +350,7 @@ function streets({at,point,block,light,clear,box,add,trees}){
   }
   // Lower roofline beneath the bell tower, leaving an open view from Cor de Jesús.
   for(let d=4032;d<4482;d+=19){
-    if(opening(d,1,38,9))continue
+    if(opening(d,1,38,9)||obstructs(axes,point(at(d),38),at(d).h,19,17))continue
     const h=7+2*sin(d)
     block(d,38,h/2-2,19,h+4,16,stucco[d%6])
     block(d,38,h,19.5,.7,17,tile)
@@ -339,7 +378,7 @@ function streets({at,point,block,light,clear,box,add,trees}){
   // Orange groves on the western approach and a broken mountain skyline.
   for(let d=540;d<1100;d+=18){
     const a=at(d),p=point(a,-26)
-    if(!clear(p,20))continue
+    if(!clear(p,20)||axes.some(a=>a.contains(p,3)))continue
     box(p.x,p.y,p.z,.6,6,.6,0x725135)
     add(new T.DodecahedronGeometry(3.4),0x448033,p.x,p.y+4,p.z)
     for(let i=0;i<9;i++){
@@ -429,6 +468,7 @@ function centre(kit){
   const iron=0x323d48
   function building(x,z,yaw,d,w,floors,i){
     const p=new T.Vector3(origin.x+x,kit.at(d).y,origin.z+z)
+    if(obstructs(kit.axes,p,yaw,w,13))return
     const {part,detail}=frontage(kit,p,yaw)
     const h=4+3.1*floors,trim=i%3?0xffefd9:0xe5d1b3
     const awning=[teal,0xab3437,0x244878,0xc67928][i%4]
@@ -552,7 +592,7 @@ function town(kit){
   // Frame the plaza with a continuous frontage behind the clock tower.
   for(let i=-5;i<=5;i++){
     const q=pos(i*17,0,-38)
-    if(!kit.clear(q,23))continue
+    if(!kit.clear(q,23)||obstructs(kit.axes,q,yaw,17,12))continue
     const row=frontage(kit,q,yaw)
     const h=14+4*sin(2*i)
     row.part(0,h/2-3,0,17,h+6,12,[cream,0xe7b47c,0xe8a387,0xacc4cf][(i+5)%4])
@@ -663,11 +703,16 @@ function casetes(kit){
 
 export function vallScenery(ctx){
   const terrain=[]
-  const scenery=venue(ctx,d=>d>1300&&d<1500?0x536064:
+  const axes=streetAxes(ctx.at)
+  const inStreet=(p,margin=0)=>axes.some(a=>a.contains(p,margin))
+  const profile={...ctx.profile,streetMouth:p=>inStreet(p,.55)}
+  const scenery=venue({...ctx,profile,axes,inStreet},d=>d>1300&&d<1500?0x536064:
     d>450&&d<1080?0x356958:d>2100&&d<2450?0xded5bf:
     d>=4892&&d<5011?0xfffdf4:d>3480&&d<3772?0xa9d3dc:Math.floor(d/42)%4?0xe7ded2:teal,
     d=>d<460||d>3782?0xd39b83:0xb8aa98,
     kit=>{
+      streetMouths(kit)
+      turnBoards(kit)
       junctions(kit,terrain)
       crossStreets(kit,terrain)
       neighbourhoods(kit)
@@ -696,7 +741,7 @@ function neighbourhoods(kit){
   }
   function tree(d,l,r=2.3,planter=false){
     const p=point(at(d),l)
-    if(opening(d,Math.sign(l),Math.abs(l),1)||!clear(p,11.8))return
+    if(kit.inStreet(p,1)||opening(d,Math.sign(l),Math.abs(l),1)||!clear(p,11.8))return
     const h=r+3.1+.36*sin(d)
     if(planter)add(new T.CylinderGeometry(1.95,1.53,.85,8),0xb8966e,p.x,p.y+.4,p.z)
     block(d,l,h/2-1,.46,h+2,.45,0x714931)
@@ -705,7 +750,7 @@ function neighbourhoods(kit){
   }
   function lamp(d,l,twin=false){
     const s=Math.sign(l),h=twin?5.3:7
-    if(opening(d,s,Math.abs(l))||!clear(point(at(d),l),11.5))return
+    if(kit.inStreet(point(at(d),l),.5)||opening(d,s,Math.abs(l))||!clear(point(at(d),l),11.5))return
     block(d,l,h/2-.4,.16,h+1,.16,iron)
     block(d,l,h,twin?2.45:.2,.16,twin?.19:2,iron)
     for(const x of twin?[-1,1]:[0]){
@@ -759,7 +804,7 @@ function neighbourhoods(kit){
   }
   for(let d=810;d<1080;d+=9){
     const l=d<1018?-15:15
-    if(!clear(point(at(d),l),13))continue
+    if(kit.inStreet(point(at(d),l),4.6)||!clear(point(at(d),l),13))continue
     block(d,l,.4,9.3,3.6,.6,white)
     block(d,l,3.2,9.35,2.5,1.8,0x537737)
   }
@@ -782,7 +827,7 @@ function neighbourhoods(kit){
   }
   // Garden on Blasco Ibáñez between the two rows of houses.
   for(let d=2206;d<2258;d+=4){
-    if(opening(d+2,1,12.6,1))continue
+    if(kit.inStreet(point(at(d+2),12.6),2)||opening(d+2,1,12.6,1))continue
     wall(d,4,12.6,1.8,6,.58,white)
     if(d%16===4){
       const p=point(at(d),17)
@@ -838,7 +883,7 @@ function neighbourhoods(kit){
   // Petrol stations near the bends and the silver library opposite the second.
   for(const d of [3130,3872]){
     const p=point(at(d),-26)
-    if(!clear(p,19))continue
+    if(!clear(p,19)||obstructs(kit.axes,p,at(d).h,26,17))continue
     block(d,-26,6.6,26,1.3,17,white)
     block(d,-26,6.8,26.2,.58,17.2,0x00a56c,0,true)
     for(const x of [-7,7]){
