@@ -62,7 +62,7 @@ const colors = [
   ],
   levels = ["Fácil", "Intermedio", "Profesional", "Mateo"],
   tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name),"La Vall d’Uixó"]
-let grid, totalLaps
+let grid, totalLaps, net=null
 let cfg = {
   pilots: 6, rounds: 3,
   color: 0,
@@ -83,7 +83,7 @@ delete cfg.hills
 if(!cfg.sideMirrors){cfg.mirror=true;cfg.sideMirrors=true;save()}
 function save() {
   try {
-    localStorage.apex1 = JSON.stringify(cfg)
+    localStorage.apex1 = JSON.stringify(net?.original?{...cfg,...net.original}:cfg)
   } catch {
     $("footer").textContent = "Almacenamiento no disponible"
   }
@@ -501,12 +501,15 @@ function chooseTrack(){
  ids.forEach(i=>$("#t"+i).onclick=()=>brief(i))
  $("#prev").onclick=()=>{page=(page+pages-1)%pages;chooseTrack()}
  $("#more").onclick=()=>{page=(page+1)%pages;chooseTrack()}
- $("#back").onclick=modes
+ $("#back").onclick=net?leaveNetwork:modes
+ if(net)$("aside h1").textContent="Crear carrera"
 }
 function modes() {
   trial=false
   let s = cfg.seasons[cfg.level]
   panel.innerHTML = `<h1>Modo de juego</h1><label>${levels[cfg.level]}</label>${btn("quick", "Carrera rápida")}${btn("trial","Contrarreloj","wide")}${btn("season", s ? "Continuar temporada" : "Temporada", "wide")}<p>${s ? "GP " + (s.round + 1) + "/5 · " + s.points[0] + " puntos" : ""}</p>${btn("back", "‹ Garaje", "wide")}`
+  $("#season").insertAdjacentHTML("afterend",btn("online","Red","wide"))
+  $("#online").onclick=()=>login()
   $("#back").onclick = garage
   $("#quick").onclick = chooseTrack
   $("#trial").onclick=()=>{trial=true;chooseTrack()}
@@ -549,6 +552,14 @@ function brief(i) {
   if(!trial&&!season) for(const key of ["pilots","rounds"]) $("#"+key).onchange=e=>{
     cfg[key]=Number(e.target.value)
     save()
+  }
+  if(net){
+    $("#gridPreview").remove()
+    $("#pilots").parentElement.remove()
+    $("aside>label").textContent="Red · "+levels[cfg.level]+" · Hasta 22 pilotos"
+    $("#start").textContent="Crear sala"
+    $("#start").onclick=()=>sendNet("create",{track,level:cfg.level,rounds:cfg.rounds,night:cfg.night,rain:cfg.rain})
+    return
   }
   const lineup=()=>startingGrid(trial?1:season?6:cfg.pilots,colors[cfg.color],cfg.alternate)
   if(!trial)$("#gridPreview").onclick=()=>{
@@ -975,7 +986,7 @@ function sensor(e) {
 }
 window.addEventListener("devicemotion", sensor)
 async function start() {
-  $("#start").disabled = true
+  if(!net)$("#start").disabled = true
   try {
     audio ??= new AudioContext()
     audio.resume()
@@ -990,7 +1001,7 @@ async function start() {
     }
   } catch {}
   try {
-    if (window.DeviceMotionEvent?.requestPermission)
+    if (!net && window.DeviceMotionEvent?.requestPermission)
       denied = (await DeviceMotionEvent.requestPermission()) !== "granted"
   } catch {denied=true}
   flat=false
@@ -1013,6 +1024,9 @@ async function start() {
   mirrors.pair.visible=cfg.mirror
   scene.add(onboardCar)
   cameraMode()
+  buildGrid()
+}
+function buildGrid(){
   rivals = grid.slice(1).map((driver, i) => {
     let m = car(driver.color, false)
     scene.add(m)
@@ -1022,7 +1036,7 @@ async function start() {
 }
 let towerTime
 function raceOrder(){
-  return [me,...rivals].sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.d-a.d)
+  return [me,...rivals].filter(r=>!r.out).sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.d-a.d)
 }
 function updateTower(){
   if(trial||time<towerTime)return
@@ -1061,10 +1075,16 @@ function resetGrid(){
     }
   }
   rivals.forEach((r,i)=>Object.assign(r,driverStyle(),{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,touching:false}))
+  if(net)for(const car of [me,...rivals]){
+    const slot=grid[car.id].slot
+    car.d=-5-slot*5
+    car.l=slot%2?2.6:-2.6
+    if(car===me)positionCar(car.l)
+  }
   for(const car of [me,...rivals])initTiming(car,totalLaps*length)
   $("#split").textContent=""
   time = 0
-  count = 3
+  count = net?15:3
   last = performance.now()
   frame(last)
 }
@@ -1139,6 +1159,7 @@ function update(dt) {
   recordPassage(me,d,time,dt)
   crossLine(me.laps,d,me.d,length,time,dt,totalLaps)
   if(trial&&!me.laps.length)sample(recording,time,me)
+  if(net)return
   // Use current race order on the narrow approach, even after an overtake.
   const traffic=track===21?rivals.slice().sort((a,b)=>b.d-a.d):rivals
   let previousRival
@@ -1193,7 +1214,14 @@ function frame(now) {
   }
   let dt = Math.min(0.15, (now - last) / 1000)
   last = now
-  if (count > 0) count -= dt
+  if(net){
+    const elapsed=net.go?(Date.now()+net.offset-net.go)/1000:-15
+    count=Math.max(0,-elapsed)
+    dt=Math.max(0,Math.min(dt,elapsed))
+    time=Math.max(0,elapsed-dt)
+    if(!count)networkFrame(now,dt)
+  }
+  if (!net && count > 0) count -= dt
   else
     while (dt > 0) {
       update(Math.min(dt, 0.016))
@@ -1214,7 +1242,7 @@ function frame(now) {
       model.rotation.y = me.h
     } else {
       r.m.position.copy(point(p, r.l))
-      r.m.rotation.y = p.h-Math.atan2(r.lateral,Math.max(14,r.speed))
+      r.m.rotation.y = net?p.h+(r.heading||0):p.h-Math.atan2(r.lateral,Math.max(14,r.speed))
     }
   }
   if(trial&&ghost){
@@ -1259,7 +1287,14 @@ function frame(now) {
     display.texture.needsUpdate=true
     display.last=data
   }
-  msg.textContent=count>0?Math.ceil(count):time<.8?"¡YA!":""
+  if(net&&count>0){
+    if(count>5)msg.textContent=net.go?Math.ceil(count-5):""
+    else{
+      const lit=6-Math.ceil(count)
+      if(msg.childElementCount!==5)msg.innerHTML="<i></i>".repeat(5)
+      Array.from(msg.children).forEach((el,i)=>el.classList.toggle("lit",i<lit))
+    }
+  }else msg.textContent=count>0?Math.ceil(count):time<.8?"¡YA!":""
   $("#boost").style.setProperty("--k", me.k + "%")
   if (osc) {
     osc.frequency.value = 64 + (Math.abs(me.speed) % 23) * 5 + Math.abs(me.speed) * 1.7
@@ -1281,6 +1316,7 @@ function stop() {
   crowdAudio?.mute()
 }
 function pause() {
+  if(net&&(!net.go||net.finished||paused))return
   stop()
   dlg.innerHTML =
     "<h2>Pausa</h2><p class=calibration>Mantén centrada la tablet para recalibrar</p>" +
@@ -1314,7 +1350,12 @@ function pause() {
     save()
     $("#reverse").textContent = cfg.reverse ? "Giro invertido" : "Giro normal"
   }
-  $("#exit").onclick = home
+  if(net){
+    $("#restart").remove()
+    $("#exit").textContent="Abandonar carrera"
+    $(".calibration").textContent="La carrera continúa. Mantén centrada la tablet para recalibrar"
+  }
+  $("#exit").onclick = net?leaveNetwork:home
   dlg.showModal()
 }
 $("#pause").onclick = pause
@@ -1327,6 +1368,13 @@ document.onvisibilitychange = () => {
 }
 function finishRace() {
   stop()
+  if(net){
+    net.finished=true
+    sendPosition()
+    sendNet("finish")
+    showRoom()
+    return
+  }
   time=me.laps.at(-1).end
   me.finish=time
   if(trial){
@@ -1496,3 +1544,180 @@ fullButton.onclick = () => {
 for (const event of ["fullscreenchange", "webkitfullscreenchange"])
   document.addEventListener(event, updateFullscreen)
 updateFullscreen()
+
+// Private room. Local modes never open a socket.
+function login(error=""){
+  let stored="",savedName=""
+  try{stored=localStorage.apexInvite||"";savedName=localStorage.apexName||""}catch{}
+  panel.innerHTML='<h1>Red</h1><form id="access"><label>Nombre de piloto<input id="nickname" maxlength="15" required autocomplete="nickname"></label>'+
+    '<label>Invitación<input type="password" id="invite" required autocomplete="off"></label>'+
+    '<p role="status"></p>'+btn("connect","Entrar")+'</form>'+btn("back","Volver","wide")
+  $("#nickname").value=savedName
+  $("#invite").value=stored
+  $("#access p").textContent=error||"La invitación se recuerda en este dispositivo."
+  $("#back").onclick=leaveNetwork
+  $("#access").onsubmit=e=>{
+    e.preventDefault()
+    const name=$("#nickname").value.trim(),code=$("#invite").value.trim().toUpperCase()
+    if(!/^[\p{L}\p{N} _.-]{1,15}$/u.test(name)){
+      $("#access p").textContent="Usa letras, números, espacios, guiones o puntos."
+      return
+    }
+    $("#connect").disabled=true
+    $("#access p").textContent="Conectando…"
+    if(window.DeviceMotionEvent?.requestPermission)
+      DeviceMotionEvent.requestPermission().then(x=>denied=x!=="granted").catch(()=>denied=true)
+    try{audio??=new AudioContext();audio.resume()}catch{}
+    season=false
+    trial=false
+    net={name,code,offset:0,rtt:Infinity,poses:new Map(),lastSend:0}
+    connectRoom(net)
+  }
+}
+function sendNet(type,data={}){
+  if(net?.ws.readyState===1)net.ws.send(JSON.stringify({type,...data}))
+}
+function leaveNetwork(error){
+  if(net){
+    sendNet("quit")
+    net.ws.close()
+    if(net.original)Object.assign(cfg,net.original)
+    net=null
+  }
+  if(racing)home()
+  msg.textContent=""
+  if(typeof error==="string")login(error)
+  else modes()
+}
+function connectRoom(session){
+  const ws=session.ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/red")
+  const sync=()=>sendNet("sync",{stamp:Date.now()})
+  let ping
+  ws.onopen=()=>{
+    if(net!==session)return ws.close()
+    sendNet("login",{name:net.name,code:net.code,color:colors[cfg.color],token:net.token})
+    sync()
+    ping=setInterval(sync,4000)
+  }
+  ws.onclose=e=>{
+    clearInterval(ping)
+    if(net!==session||net.finished)return
+    if(net.go&&e.code===1006&&(net.retry||0)<5){
+      net.retry=(net.retry||0)+1
+      setTimeout(()=>{if(net===session)connectRoom(session)},1200)
+      return
+    }
+    leaveNetwork(({4001:"Invitación incorrecta.",4003:"Ya hay un piloto con ese nombre.",4004:"Espera un minuto antes de intentarlo otra vez."})[e.code]||"Conexión perdida. Vuelve a entrar.")
+  }
+  ws.onmessage=({data})=>{
+    if(net!==session)return
+    const m=JSON.parse(data)
+    if(m.type==="accepted"){
+      net.token=m.token
+      net.offset=m.now-Date.now()
+      net.rtt=Infinity
+      try{localStorage.apexName=net.name;localStorage.apexInvite=net.code}catch{}
+    }else if(m.type==="sync"){
+      const rtt=Date.now()-m.stamp
+      if(rtt<net.rtt){net.rtt=rtt;net.offset=m.now+rtt/2-Date.now()}
+    }else if(m.type==="choose"||m.type==="busy"){
+      if(net.go)return leaveNetwork("La carrera ha terminado.")
+      if(m.type==="choose")chooseTrack()
+      else{
+        panel.innerHTML="<h1>Red</h1><p>Sala completa o carrera en curso. Esperando la próxima salida…</p>"+btn("back","Salir","wide")
+        $("#back").onclick=leaveNetwork
+      }
+    }else if(m.type==="joined")net.id=m.id
+    else if(m.type==="room")roomUpdate(m)
+    else if(m.type==="poses"){
+      const received=performance.now()
+      for(const pose of m.poses)if(pose.id!==net.id)net.poses.set(pose.id,{...pose,received})
+    }
+  }
+}
+function drivers(players){
+  const list=players.map((p,slot)=>({...p,slot,code:p.name.toUpperCase().slice(0,3)}))
+  return [list.find(p=>p.id===net.id),...list.filter(p=>p.id!==net.id)]
+}
+async function roomUpdate(m){
+  const session=net
+  net.players=m.players
+  if(!net.original){
+    const {level,night,rain}=cfg
+    net.original={level,night,rain}
+    const c=m.config
+    Object.assign(cfg,{level:c.level,night:c.night,rain:c.rain})
+    track=c.track
+    totalLaps=c.rounds
+    grid=drivers(m.players).slice(0,1)
+    net.loading=true
+    await start()
+    if(net!==session)return
+    stop()
+    cancelAnimationFrame(frameId)
+    net.loading=false
+    sendNet("ready")
+  }
+  if(!m.go){
+    if(!net.loading)showRoom()
+    return
+  }
+  if(!net.go){
+    net.go=m.go
+    dlg.close()
+    grid=drivers(m.players)
+    createMap()
+    buildGrid()
+  }
+  for(const r of rivals){
+    const player=m.players.find(p=>p.id===grid[r.id].id)
+    r.out=player.out
+    r.finish=player.finish
+    r.m.visible=!r.out
+    mapDots[r.id].style.display=r.out?"none":""
+  }
+  if(net.finished)showRoom()
+}
+function showRoom(){
+  const list=net.players.slice()
+  if(net.finished)list.sort((a,b)=>(a.finish||Infinity)-(b.finish||Infinity))
+  const ready=list.filter(p=>p.ready).length
+  dlg.innerHTML='<div id="room"><h2>'+(net.finished?"Resultados":"Sala de red")+'</h2><strong>'+tracks[track]+'</strong><p>'+
+    levels[cfg.level]+" · "+totalLaps+(totalLaps===1?" vuelta":" vueltas")+(cfg.night?" · Noche":" · Día")+(cfg.rain?" · Lluvia":" · Seco")+
+    '</p><div class="gridList">'+list.map((p,i)=>{
+      const state=p.finish?fmt(p.finish):p.out?"Retirado":!p.online?"Sin conexión":net.finished?"En pista":p.ready?"Listo":"Cargando…"
+      return '<div style="border-color:'+p.color+'"><b>'+(i+1)+'</b>'+p.name+(p.id===net.id?" (tú)":"")+'<small>'+state+'</small></div>'
+    }).join("")+'</div>'+(net.finished?"":'<p>'+ready+' de '+list.length+' listos · Máximo 22</p>'+btn("launch","Empezar"))+
+    btn("leave","Salir de red","wide")+'</div>'
+  if(!net.finished){
+    if(ready<2)$("#launch").textContent="Esperando a otro piloto"
+    $("#launch").disabled=ready<2||!list.find(p=>p.id===net.id)?.ready
+    $("#launch").onclick=()=>sendNet("start")
+  }
+  $("#leave").onclick=leaveNetwork
+  if(!dlg.open)dlg.showModal()
+}
+function sendPosition(){
+  sendNet("drive",{d:me.d,l:me.l,h:diff(me.h-at(me.d).h),v:me.speed})
+}
+function networkFrame(now,dt){
+  if(now-net.lastSend>=50){sendPosition();net.lastSend=now}
+  for(const r of rivals){
+    const pose=net.poses.get(grid[r.id].id)
+    if(!pose||r.out)continue
+    const before=r.d,age=clamp((now-pose.received)/1000,0,.15)
+    const blend=1-Math.exp(-dt*18)
+    r.speed=pose.v
+    r.d+=(pose.d+pose.v*cos(pose.h)*age-r.d)*blend
+    r.l+=(pose.l-r.l)*blend
+    r.heading=(r.heading||0)+diff(pose.h-(r.heading||0))*blend
+    recordPassage(r,before,time,dt)
+    crossLine(r.laps,before,r.d,length,time,dt,totalLaps)
+    if(!r.finish&&age<.15){
+      // Apply the local penalty without moving the remote player's car.
+      const probe={d:r.d,l:r.l,speed:r.speed,touching:r.touching}
+      contact(me,probe,time)
+      r.touching=probe.touching
+    }
+  }
+}

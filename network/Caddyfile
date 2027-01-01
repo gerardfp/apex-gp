@@ -1,0 +1,9 @@
+
+apex.benigaslo.dev {
+  encode gzip
+  header X-Content-Type-Options nosniff
+  header X-Frame-Options DENY
+  reverse_proxy apex-race:8080 {
+    header_up X-Real-IP {remote_host}
+  }
+}

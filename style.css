@@ -389,3 +389,20 @@ aside:has(#trial) p:empty, aside:has(#trialInfo) p:empty{display:none}
 #trialInfo{color:var(--y);font-size:1.2em}
 .trial #tower{border-color:var(--y)}
 .trial #positions{padding:.45em .7em}
+#access input{display:block;width:100%;margin-top:.45em;padding:.6em;border:1px solid #ffffff50;border-radius:.5em;background:#0a1021;color:white;font:1.35em bar;user-select:text;touch-action:auto}
+#online{border-color:#00e6af;color:#69ffce}
+#room h2{margin-bottom:.2em}
+#room strong,#room small{color:#65ffcf}
+#room .gridList{max-height:34vh;overflow:auto;touch-action:pan-y}
+#room .gridList *{touch-action:pan-y}
+#room button{margin-top:.6em}
+#room button:disabled{opacity:.42;box-shadow:none}
+center i{display:inline-block;width:6vh;height:6vh;border-radius:50%;margin:0 .45vh;background:#34232c;border:.7vh solid #121422}
+center i.lit{background:#ff182b;box-shadow:0 0 2vh #ff182baa}
+aside:has(#access),aside:has(#online){max-height:86vh;overflow:auto;touch-action:pan-y}
+#room #launch:disabled{font-size:1.2em}
+#room #launch:disabled:after{display:none}
+#access label{display:block}
+#access p{line-height:1.3}
+#access button{margin-top:.6em}
+aside:has(#online) button,aside:has(#access) *{touch-action:pan-y}

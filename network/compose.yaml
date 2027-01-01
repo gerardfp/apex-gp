@@ -1,0 +1,17 @@
+name: apex-gp
+services:
+  apex-race:
+    build:
+      context: ..
+      dockerfile: network/Dockerfile
+    env_file: .env
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+    networks: [proxy]
+networks:
+  proxy:
+    external: true
+    name: benigaslo-vps_default

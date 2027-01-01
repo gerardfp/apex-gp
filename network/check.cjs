@@ -1,0 +1,45 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const origin=process.env.ORIGIN||'http://localhost:8080'
+;(async()=>{
+ const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+ try{
+ const errors=[]
+ async function join(name){
+ const p=await b.newPage({viewport:{width:840,height:460}})
+ p.setDefaultTimeout(45000)
+ p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+ await p.addInitScript(()=>{Element.prototype.requestFullscreen=async()=>{}})
+ await p.goto(origin)
+ for(const id of ['next','online'])await p.click('#'+id)
+ await p.fill('#nickname',name)
+ await p.fill('#invite',process.env.INVITE||'LOCALTEST123')
+ await p.click('#connect')
+ return p
+ }
+ const a=await join('Alba')
+ await a.click('#t6')
+ await a.selectOption('#rounds','1')
+ await a.click('#start')
+ await a.waitForSelector('#launch')
+ console.log('Lobby',await a.innerText('#room'))
+ assert.ok(await a.isDisabled('#launch'))
+ const c=await join('Pau')
+ await c.waitForSelector('#launch:enabled')
+ await a.waitForSelector('#launch:enabled')
+ console.log(await c.innerText('#room'))
+ await c.screenshot({path:'/tmp/apex-lobby.png'})
+ await c.click('#launch')
+ for(const p of [a,c])await p.waitForSelector('#map circle:nth-of-type(2)',{state:'attached'})
+ console.log('Salida',await Promise.all([a,c].map(p=>p.textContent('center'))))
+ await a.keyboard.down('w')
+ await a.waitForSelector('center i.lit',{state:'attached'})
+ console.log('Semáforos')
+ await c.waitForFunction(()=>document.querySelector('#timer').textContent!=='0:00.00'&&!document.querySelector('center i'))
+ await c.waitForTimeout(3000)
+ for(const p of [a,c])console.log(await p.innerText('#positions'),await p.innerText('#timer'),await p.locator('#map circle').evaluateAll(es=>es.map(e=>e.getAttribute('cx'))))
+ await c.screenshot({path:'/tmp/apex-game.png'})
+ assert.ok((await c.innerText('#positions')).includes('ALB'))
+ assert.deepEqual(errors,[])
+ }finally{await b.close()}
+})()
