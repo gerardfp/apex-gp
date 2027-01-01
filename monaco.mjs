@@ -141,7 +141,8 @@ export function monacoScenery({box,add,at,point,path,length}){
       const p=point(a,-13.7)
       box(p.x,a.y+3.4,p.z,1.6,7.4,1.2,cream,0,a.h)
     }
-    if(d%30===0)building({...a,y:a.y+19},a.h,d,32,3)
+    // The hotel base extends 12 m down. Embed it within the 7–8.2 m roof slab.
+    if(d%30===0)building({...a,y:a.y+19.65},a.h,d,32,3)
   }
 }
 
