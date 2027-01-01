@@ -102,3 +102,10 @@ Para ajustar pianos, muros y referencias de frenada usa `npm run editor -- zandv
 Vuelta ficticia de 5.442 m por Sud-oest, Fondeguilla, Sant Josep, Guzmán el Bueno, Mestre Chapí, Blasco Ibáñez, Xacó, Segorbe, Andalusia, Cor de Jesús y Jaume I. Hay cruces redondeados, calles ensanchadas, sentidos adaptados y una horquilla de competición. Los edificios y los monumentos son interpretaciones low poly inspiradas en el [Camí de l’Aigua](https://turismolavallduixo.com/es/cami-de-laigua/) y el [campanario de l’Assumpció](https://campaners.com/php/campanar.php?numer=254).
 
 El trazado en `vall-layout.mjs` deriva de datos de [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) y se distribuye bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Datos del recorrido](https://github.com/gerardfp/apex-gp/blob/main/vall-layout.mjs). Las 160 muestras del relieve proceden de [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) en formato Terrarium, nivel 14, suavizadas y expresadas en decímetros respecto a meta. Representan terreno aproximado, no una medición de la calzada. Los anchos, pianos, carteles y muros se editan con `npm run editor -- vall`.
+
+Referencias fotográficas de La Vall para el modelado en 3D
+
+- [Camí de l’Aigua · Turismo de La Vall d’Uixó](https://turismolavallduixo.com/cami-de-laigua-punts-dinteres/) para los arcos de Aigualit, la torre del reloj y la fuente, el campanario de l’Assumpció y la cúpula del Sant Àngel.
+- [Centro histórico · La Vall d’Uixó Film Office](https://filmofficelavallduixo.es/#centro-historico) para las proporciones, colores, balcones y portadas de las casas.
+
+Las fachadas se generan por tramos y combinan rasgos de varias calles. Las fotografías se usaron como referencia visual y no se incluyen en el juego.
