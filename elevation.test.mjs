@@ -38,7 +38,7 @@ for(const [i,coords] of layouts.entries()){
   }
   checked++
 }
-assert.equal(checked,44)
+assert.equal(checked,45)
 console.log(checked,"elevation profiles passed")
 const spaAt=d=>height(8,d/7004)
 assert.ok(Math.abs(spaAt(1175)-spaAt(875)-40)<.01)

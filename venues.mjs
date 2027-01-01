@@ -6,7 +6,7 @@ const white=0xf4f5ff,red=0xdb1633,blue=0x143986,steel=0x404963,glass=0x195477
 const cyan=0x39e9ff,pink=0xff4aaa,gold=0xffce73
 
 // Most details are boxes sharing one geometry, including lit windows and seats.
-function venue(ctx,paint,runoff,decorate){
+export function venue(ctx,paint,runoff,decorate){
   const lights=trimLights(),signs=signage(ctx)
   const walls=buildWalls({...ctx,paint})
   const road=roadBands({...ctx,runoff})

@@ -92,3 +92,13 @@ Ejecuta `npm run editor -- vegas`, `npm run editor -- madrid` o `npm run editor 
 En Zandvoort se conservan los peraltes de las curvas 3 y 14 y el muestreo de la pista cada 2,5 m. Hungaroring combina las colinas arboladas con gradas junto a la chicane. En Yas Marina activa Noche para ver el paso bajo el hotel iluminado. Los entornos son interpretaciones low poly.
 
 Para ajustar pianos, muros y referencias de frenada usa `npm run editor -- zandvoort`, `npm run editor -- hungaroring` o `npm run editor -- yas`.
+
+### Circuit urbà de la Vall d’Uixó
+
+![Trazado de La Vall d’Uixó](vall.svg)
+
+[Acceso a la página de circuitos originales](https://gerardfp.github.io/apex-gp/?circuit=la-vall). Elige Carrera rápida y La Vall d’Uixó. Desde la primera página de F1 también se llega pulsando una vez la flecha izquierda.
+
+Vuelta ficticia de 5.442 m por Sud-oest, Fondeguilla, Sant Josep, Guzmán el Bueno, Mestre Chapí, Blasco Ibáñez, Xacó, Segorbe, Andalusia, Cor de Jesús y Jaume I. Hay cruces redondeados, calles ensanchadas, sentidos adaptados y una horquilla de competición. Los edificios y los monumentos son interpretaciones low poly inspiradas en el [Camí de l’Aigua](https://turismolavallduixo.com/es/cami-de-laigua/) y el [campanario de l’Assumpció](https://campaners.com/php/campanar.php?numer=254).
+
+El trazado en `vall-layout.mjs` deriva de datos de [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) y se distribuye bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Datos del recorrido](https://github.com/gerardfp/apex-gp/blob/main/vall-layout.mjs). Las 160 muestras del relieve proceden de [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) en formato Terrarium, nivel 14, suavizadas y expresadas en decímetros respecto a meta. Representan terreno aproximado, no una medición de la calzada. Los anchos, pianos, carteles y muros se editan con `npm run editor -- vall`.

@@ -113,10 +113,10 @@ function editTrack(){
   $("#export").onclick=()=>{
     const a=document.createElement("a")
     a.href=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:"application/json"}))
-    a.download=({20:"zandvoort",19:"hungaroring",27:"yas",25:"vegas",5:"madrid",23:"austin",12:"melbourne",13:"shanghai",14:"bahrain",11:"interlagos",18:"spielberg",24:"mexico",22:"singapore",9:"suzuka",10:"silverstone",15:"jeddah",17:"montreal",21:"baku"})[track]+".json"
+    a.download=({44:"vall",20:"zandvoort",19:"hungaroring",27:"yas",25:"vegas",5:"madrid",23:"austin",12:"melbourne",13:"shanghai",14:"bahrain",11:"interlagos",18:"spielberg",24:"mexico",22:"singapore",9:"suzuka",10:"silverstone",15:"jeddah",17:"montreal",21:"baku"})[track]+".json"
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   }
-  rows(profile.widths.findIndex(r=>r[0]===({20:920,19:2100,27:4580,25:1690,5:2260,23:4210,12:3180,13:150,14:400,11:320,18:1260,24:3770,22:2750,9:2300,10:3540,15:2400,17:4143,21:2575})[track]))
+  rows(profile.widths.findIndex(r=>r[0]===({44:1470,20:920,19:2100,27:4580,25:1690,5:2260,23:4210,12:3180,13:150,14:400,11:320,18:1260,24:3770,22:2750,9:2300,10:3540,15:2400,17:4143,21:2575})[track]))
 }
 editTrack()

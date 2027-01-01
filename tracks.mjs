@@ -124,3 +124,6 @@ layouts[10]=[origin,...gb.slice(71),...gb.slice(0,71)].map(([x,z])=>[
   (x-origin[0])*Math.cos(theta)-(z-origin[1])*Math.sin(theta),
   (z-origin[1])*Math.cos(theta)+(x-origin[0])*Math.sin(theta)
 ])
+
+import {vallLayout} from "./vall-layout.mjs"
+layouts.push(vallLayout)

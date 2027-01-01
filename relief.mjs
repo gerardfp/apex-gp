@@ -1,10 +1,11 @@
+import {vallHeights} from "./vall-layout.mjs"
 import {raidillon} from "./spa.mjs"
 import {monacoHeight} from "./monaco.mjs"
 import {profiles} from "./profiles.mjs"
 import {elevation} from "./montmelo.mjs"
 import {circuits} from "./circuits.mjs"
 
-const samples = i => profiles[circuits[i-5]?.id]
+const samples = i => i===44?vallHeights:profiles[circuits[i-5]?.id]
 export const hasRelief = i => (i>=0 && i<4) || i===4 || i===6 || !!samples(i)
 
 export function height(i,fraction) {

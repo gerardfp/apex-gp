@@ -10,7 +10,7 @@ import {frontOff,roadEdges} from "./steering.mjs"
 assert.equal(monumentalBank(2490),-.24)
 for(const d of [2200,2780])assert.equal(Math.abs(monumentalBank(d)),0)
 
-for(const [id,file] of [[20,"zandvoort"],[19,"hungaroring"],[27,"yas"],[25,"vegas"],[5,"madrid"],[23,"austin"],[12,"melbourne"],[13,"shanghai"],[14,"bahrain"],[11,"interlagos"],[18,"spielberg"],[24,"mexico"],[22,"singapore"],[9,"suzuka"],[10,"silverstone"],[15,"jeddah"],[17,"montreal"],[21,"baku"]]){
+for(const [id,file] of [[44,"vall"],[20,"zandvoort"],[19,"hungaroring"],[27,"yas"],[25,"vegas"],[5,"madrid"],[23,"austin"],[12,"melbourne"],[13,"shanghai"],[14,"bahrain"],[11,"interlagos"],[18,"spielberg"],[24,"mexico"],[22,"singapore"],[9,"suzuka"],[10,"silverstone"],[15,"jeddah"],[17,"montreal"],[21,"baku"]]){
 const profile=JSON.parse(readFileSync(new URL("./"+file+".json",import.meta.url)))
 const curve=new T.CatmullRomCurve3(layouts[id].map(([x,z])=>new T.Vector3(x,0,z)),true)
 curve.arcLengthDivisions=3000
@@ -31,7 +31,7 @@ for(let d=0;d<length;d++){
   assert.equal(touchesWall(car(d,0),walls),false,"wall at "+d)
   assert.equal(frontOff(car(d,0),roadMesh),false,"gap at "+d)
 }
-if([9,10,22,11,18,24,12,13,14,25,5,23,20,19,27].includes(id)){
+if([9,10,22,11,18,24,12,13,14,25,5,23,20,19,27,44].includes(id)){
   for(let d=0;d<length;d+=2)for(const l of [-4.4,4.4]){
     assert.equal(touchesWall(car(d,l),walls),false,file+" wall at "+d+" offset "+l)
   }
