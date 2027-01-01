@@ -2,7 +2,7 @@
 
 [Jugar en GitHub Pages](https://gerardfp.github.io/apex-gp/)
 
-Carreras low poly en WebGL para tablet. Sujeta el dispositivo en horizontal y gira como un volante. Pulsa el freno en parado para retroceder. En ordenador usa las flechas y la barra espaciadora para activar el KERS. El progreso se guarda en el navegador.
+Carreras low poly en WebGL para tablet. Sujeta el dispositivo en horizontal y gira como un volante. Pulsa el freno en parado para retroceder. En ordenador usa las flechas o WASD. W acelera, S frena o da marcha atrás, A gira a la izquierda y D a la derecha. La barra espaciadora activa el KERS. El progreso se guarda en el navegador.
 
 ## Desarrollo
 

@@ -1045,19 +1045,27 @@ function resetGrid(){
   frame(last)
 }
 const mapping = {
+  KeyW: "gas",
+  KeyS: "brake",
+  KeyA: "left",
+  KeyD: "right",
   ArrowUp: "gas",
   ArrowDown: "brake",
   ArrowLeft: "left",
   ArrowRight: "right",
   Space: "boost",
 }
-window.onkeydown = (e) => {
-  if (racing) {
-    keys[mapping[e.code]] = true
-    if (e.code === "Escape" && !paused) pause()
-  }
+function keyboardInput(e) {
+  if (!racing || paused) return
+  if (e.code === "Escape" && e.type === "keydown") return pause()
+  const action = mapping[e.code]
+  if (!action) return
+  e.preventDefault()
+  // Keep the action active when one of two equivalent keys is released.
+  keys[e.code] = e.type === "keydown"
+  keys[action] = Object.keys(mapping).some(code => mapping[code] === action && keys[code])
 }
-window.onkeyup = (e) => (keys[mapping[e.code]] = false)
+window.onkeydown = window.onkeyup = keyboardInput
 for (let k of ["gas","brake","boost"]) {
   let b = $("#" + k)
   b.onpointerdown = (e) => {
