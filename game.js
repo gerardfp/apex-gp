@@ -41,7 +41,7 @@ import {activeTracks,seriesCount,raceCalendar} from "./calendar.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
 import {racingLine,sideMirrors,rainfall,floodlights} from "./race-effects.mjs"
-import { contact, zandBank, readWheel, drive, locate, pace, playerSpeed, frontOff, roadEdges, kerbEdge, topSpeed, gridPower, rivalSpeed, crossLine } from "./steering.mjs"
+import { wallImpact, contact, zandBank, readWheel, drive, locate, pace, playerSpeed, frontOff, roadEdges, kerbEdge, topSpeed, gridPower, rivalSpeed, crossLine } from "./steering.mjs"
 import * as T from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 const $ = (s) => document.querySelector(s),
@@ -1116,6 +1116,9 @@ function recover() {
   positionCar(0)
 }
 $("#recover").onclick = recover
+function playerAtWall(car,road){
+  return wallMesh ? touchesWall(car,wallMesh) : Math.abs(car.l)>11.5-1.6*Math.abs(sin(car.h-road.h))
+}
 function update(dt) {
   time += dt
   const bank=at(me.d).bank
@@ -1129,9 +1132,8 @@ function update(dt) {
   const {x,z,h,l,d}=me
   drive(me,steer,cfg.setup,dt,traction,bank,track===6)
   const road=locate(me,at)
-  if(wallMesh ? touchesWall(me,wallMesh) : Math.abs(me.l)>11.5-1.6*Math.abs(sin(me.h-road.h))){
-    // Reject only the step into the wall. The opposite pedal remains available.
-    Object.assign(me,{x,z,h,l,d,speed:0,blocked:true})
+  if(playerAtWall(me,road)){
+    wallImpact(me,{x,z,h,l,d},cfg.level,at(d),playerAtWall)
   } else if(me.speed!==0) me.blocked=false
   me.roll=(me.roll+me.speed*dt/.39)%(2*PI)
   recordPassage(me,d,time,dt)

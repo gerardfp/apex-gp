@@ -174,3 +174,32 @@ export function zandBank(d){
   }
   return Math.tan(Math.PI/10*(rise(918,34,75)-rise(3850,67,105)))
 }
+
+// Resolve at the last safe cross-section so a bounce cannot advance lap timing.
+export function wallImpact(car,previous,level,road,atWall){
+  if((level!==0 && level!==3)||!car.speed){
+    Object.assign(car,previous,{speed:0,blocked:true})
+    return
+  }
+  const side=Math.sign(car.l)
+  const angle=car.h-road.h
+  const impact=Math.abs(Math.sin(angle))
+  // Face along the nearest direction of the road, with a small inward angle.
+  // Reverse gear needs the opposite heading to move away from the barrier.
+  const backwards=Math.cos(angle)<-.1
+  const inward=side*Math.sign(car.speed)*(backwards?-1:1)
+  car.h=road.h+(backwards?Math.PI:0)+inward*(.07+.19*impact)
+  car.speed*=.86-.43*impact
+  car.d=previous.d
+  car.wheel=0
+  car.blocked=false
+  // Check the rotated footprint, especially at narrow hairpins.
+  let offset=Math.max(0,Math.abs(previous.l)-.35-.45*impact)
+  do {
+    car.l=side*offset
+    car.x=road.x-Math.sin(road.h)*car.l
+    car.z=road.z-Math.cos(road.h)*car.l
+    if(!offset||!atWall(car,road))break
+    offset=Math.max(0,offset-.5)
+  } while(true)
+}
