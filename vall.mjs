@@ -31,7 +31,7 @@ function houses(kit){
       const mid=d+w/2
       d+=w+(n%9===0?5:.05)
       const inRange=(start,end)=>mid>=start&&mid<end
-      if(inRange(4680,4910)||inRange(3520,3930)||inRange(2940,3060)||inRange(1350,1490))continue
+      if(inRange(4680,5020)||inRange(3520,3930)||inRange(2940,3060)||inRange(1350,1490))continue
       if(s>0&&(inRange(1120,1190)||inRange(1270,1570)||inRange(2110,2280)||
           inRange(2670,3200)||inRange(4070,4380)))continue
       if(s<0&&(inRange(1180,1330)||inRange(1970,2060)||inRange(2750,3170)||inRange(3200,3260)))continue
@@ -105,6 +105,7 @@ function streets({at,point,block,light,clear,box,add,trees}){
   }
   // Lower blocks behind the first row keep the town visible at junctions.
   for(let d=1500;d<5170;d+=32)for(const s of [-1,1]){
+    if(d>4890&&d<5020)continue
     if(s===1&&(d<1750||d>4000&&d<4500||d>4650&&d<4910))continue
     if(!clear(point(at(d),s*49),36))continue
     const h=10+5*sin(d)
@@ -318,14 +319,60 @@ function town(kit){
   }
 }
 
+// Casetes dels Mestres, looking south from Av. Jaume I, 13.
+function casetes(kit){
+  const {at,point,add}=kit
+  const white=0xfffdf4,iron=0x253537,sill=0xbcb8ad
+  for(const s of [-1,1])for(let i=0;i<6;i++){
+    const a=at(4910+i*18+s),yaw=a.h+(s<0?PI:0)
+    const {part,detail,pos}=frontage(kit,point(a,s*21),yaw)
+    function solid(g,c,x,y,z,rx=0){
+      const p=pos(x,y,z)
+      add(g,c,p.x,p.y,p.z,0,yaw,rx)
+    }
+    part(0,3,0,16,7.6,10,white)
+    part(0,6.8,0,16.5,.24,10.5,white)
+    solid(new T.CylinderGeometry(.42,1,.95,4,PI/4).scale(11.8,1,7.55),i%2?tile:0xd47348,0,7.36,0)
+    detail(0,3.55,5.08,16,.14,.2,sill)
+    part(0,.1,7.15,17.9,.26,4.3,0x82aa51)
+    for(const side of [-1,1]){
+      const door=side*1.35
+      const wood=i%2?0xa35f28:0xcd8a37
+      detail(door,1.12,5.09,1.8,2,.16,wood)
+      solid(new T.CylinderGeometry(.9,.9,.16,16),wood,door,2.1,5.09,PI/2)
+      detail(door,1.55,5.19,.06,2.82,.05,0x774329)
+      detail(side*2.52,1.85,5.12,.32,3.3,.24,0xe9b84f)
+      for(const x of [side*2,side*5.7]){
+        detail(x,5.13,5.05,1.65,1.63,.13,i%3?0x497374:iron)
+        detail(x,5.13,5.14,.11,1.63,.06,white)
+        detail(x,4.3,5.15,1.94,.13,.34,sill)
+      }
+      const x=side*5.7
+      detail(x,1.98,5.08,1.78,1.72,.17,0x496166)
+      for(let j=-3;j<=3;j++)detail(x+j*.26,1.98,5.2,.065,1.8,.08,iron)
+      detail(x,1.08,5.16,2,.15,.36,sill)
+      part(x,.44,8.35,6.3,1,.32,white)
+      detail(x,1.35,8.35,6.3,.08,.08,iron)
+      for(let j=-6;j<=6;j++)detail(x+j*.46,1.13,8.35,.055,.43,.06,iron)
+      part(side*2.6,.72,8.35,.43,1.55,.43,white)
+      solid(new T.DodecahedronGeometry(1).scale(.95,side===s?2.9:1.2,.85),side===s?0x245431:0x528137,side*7.35,1.4,6.65)
+      const trunk=side*4.5,h=8.6+sin(i+side)
+      part(trunk,3,9,.35,7,.35,0xac906a)
+      solid(new T.DodecahedronGeometry(4).scale(1.25,.84,1.16),i%2?0x619537:0x497f39,trunk,h,9)
+      solid(new T.IcosahedronGeometry(2.85),0x82af40,trunk+side*2,h+1,11)
+    }
+  }
+}
+
 export function vallScenery(ctx){
   return venue(ctx,d=>d>1300&&d<1500?0x536064:
     d>450&&d<1080?0x356958:d>2100&&d<2450?0xded5bf:
-    d>3480&&d<3780?0xa9d3dc:Math.floor(d/42)%4?0xe7ded2:teal,
+    d>=4900&&d<5019?0xfffdf4:d>3480&&d<3780?0xa9d3dc:Math.floor(d/42)%4?0xe7ded2:teal,
     d=>d<460||d>3790?0xd39b83:0xb8aa98,
     kit=>{
       neighbourhoods(kit)
       houses(kit)
+      casetes(kit)
       streets(kit)
       aqueduct(kit)
       churches(kit)
@@ -474,7 +521,7 @@ function neighbourhoods(kit){
   sign(3900,16.1,4.45,14,1.8,"BIBLIOTECA","#00785c",-PI/2)
   for(const s of [-1,1]){
     for(let d=3920;d<4700;d+=16)tree(d,12.5*s,2.25)
-    for(let d=4895;d<5110;d+=15)tree(d,12.8*s,3.2)
+    for(let d=5020;d<5110;d+=15)tree(d,12.8*s,3.2)
     for(let d=2250;d<5110;d+=48)lamp(d,12*s)
   }
   // Overhead utility lines and the arched signal arms along Cor de Jesús.
