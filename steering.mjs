@@ -103,7 +103,7 @@ export function frontOff(car,{sections,step,segments}){
   return true
 }
 
-// Mateo uses ID 3 to preserve existing saved difficulty IDs.
+// Paseo uses ID 3 to preserve existing saved difficulty IDs.
 export const pace=level=>level===3 ? .35 : level===0 ? .7 : level===1 ? .95 : 1
 export const rivalBonus=level=>level===0||level===3 ? 1.07 : 1
 export function playerSpeed(v,keys,grass,setup,level,dt,traction,gravity){

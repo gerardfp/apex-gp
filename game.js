@@ -60,7 +60,7 @@ const colors = [
     "#ac59ff",
     "#ffffff",
   ],
-  levels = ["Fácil", "Intermedio", "Profesional", "Mateo"],
+  levels = ["Fácil", "Intermedio", "Profesional", "Paseo"],
   tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name),"La Vall d’Uixó"]
 let grid, totalLaps
 let cfg = {
