@@ -248,6 +248,10 @@ function junctions(kit,terrain){
   }
 }
 
+// Sant Josep sits above the CV-230 cutting. Extend the existing walls
+// down through the lower verge without moving the roof or adding faces.
+const cuttingDepth=20
+
 function houses(kit){
   const {at,point,clear,night}=kit
   const plaster=[0xfff3db,0xd18c60,0xecc379,0xf4debc,0xc0d9e8,0xfffcf4,0xe3aa93]
@@ -297,7 +301,8 @@ function houses(kit){
       const facade=inRange(1490,1550)?0x96a96e:inRange(2090,2150)&&s<0?0x9b4850:
         inRange(2300,2370)&&s<0?0x5671ba:paseo?[0xeead92,0xffd69f,0xe7be96,0xffefcf][n%4]:plaster[n%7]
       const h=3.6+floors*3.1,accent=n%5===0?blue:0x9b6b46
-      part(0,h/2-2,0,w,h+4,11,facade)
+      const depth=inRange(1100,1350)?cuttingDepth:4
+      part(0,(h-depth)/2,0,w,h+depth,11,facade)
       part(0,h,0,w+.4,.38,11.8,n%3?cream:tile)
       if(n%3===0){
         part(w*.2,h+.9,0,w*.45,1.8,5,cream)
@@ -372,7 +377,7 @@ function streets({at,point,block,light,clear,box,add,trees,axes}){
     const p=point(at(d),s*93)
     if(!clear(p,30))continue
     const h=14+6*cos(d)
-    block(d,s*93,h/2-2,18,h+4,18,stucco[d%6])
+    block(d,s*93,(h-cuttingDepth)/2,18,h+cuttingDepth,18,stucco[d%6])
     block(d,s*93,h,18.3,.52,18.5,tile)
   }
   // Orange groves on the western approach and a broken mountain skyline.
@@ -794,7 +799,10 @@ function neighbourhoods(kit){
     const h=7+2*sin(d)
     add(new T.IcosahedronGeometry(1,0).scale(8,h,8),d%3?0xa36946:0xb1895f,p.x,p.y-1,p.z)
     add(new T.IcosahedronGeometry(3,0),0x7a843e,p.x,p.y+h-2,p.z)
-    if(s===1&&d%24===3)block(d,26,h,10,6,9,cream)
+    if(s===1&&d%24===3){
+      const roof=h+3
+      block(d,26,(roof-5)/2,10,roof+5,9,cream)
+    }
   }
   for(const d of [764,786,808]){
     block(d,12.6,1,.14,3,.14,iron)
