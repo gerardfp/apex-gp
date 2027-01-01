@@ -62,7 +62,7 @@ for(const setup of [0,1,2]) for(const level of [0,1,2]){
     ai=rivalSpeed(ai,setup,level,0,0,.016)
     if(level!==0||player<topSpeed(setup)*.7)assert.equal(ai,player)
   }
-  assert.equal(player,[78,83,88][setup]*(level===0 ? .7 : 1))
+  assert.equal(player,[78,83,88][setup]*[.7,.95,1][level])
   assert.ok(Math.abs(ai-player*(level===0 ? 1.07 : 1))<1e-9)
 }
 for(let count=1;count<=21;count++){
@@ -75,7 +75,7 @@ for(let count=1;count<=21;count++){
       let v=0
       for(let step=1;step<=400;step++){
         v=rivalSpeed(v,setup,level,0,0,.016,power)
-        assert.ok(Math.abs(v-Math.min(16*.016*step,topSpeed(setup)*(level===0 ? 1.07 : 1))*power*(level===0 ? .7 : 1))<1e-9)
+        assert.ok(Math.abs(v-Math.min(16*.016*step,topSpeed(setup)*(level===0 ? 1.07 : 1))*power*[.7,.95,1][level])<1e-9)
       }
     }
   })

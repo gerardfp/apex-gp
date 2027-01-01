@@ -103,7 +103,7 @@ export function frontOff(car,{sections,step,segments}){
   return true
 }
 
-export const pace=level=>level===0 ? .7 : 1
+export const pace=level=>level===0 ? .7 : level===1 ? .95 : 1
 export function playerSpeed(v,keys,grass,setup,level,dt,traction,gravity){
   const scale=pace(level)
   const max=topSpeed(setup)+(keys.boost?22:0)
