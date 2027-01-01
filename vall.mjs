@@ -765,10 +765,11 @@ function neighbourhoods(kit){
     }
   }
   // Av. Sud-oest: the promenade occupies the left of the racing carriageway.
+  let treeIndex=0
   for(let d=-285;d<410;d+=12){
-    tree(d,-14.5,4.7,true)
     const p=point(at(d),-14.5)
-    if(clear(p,12)&&!opening(d,-1,14.5,1)){
+    if(!kit.inStreet(p,1)&&!opening(d,-1,14.5,1)&&clear(p,11.8)&&treeIndex++%3===0){
+      tree(d,-14.5,4.7,true)
       for(const s of [-1,1]){
         block(d+s*.85,-14.5,4.5,.51,4,.5,0xb49978,s*.52)
         add(new T.IcosahedronGeometry(3.2),s<0?0x416534:0x567633,
