@@ -113,3 +113,15 @@ for(const setup of [0,1,2]){
   const top=topSpeed(setup)
   assert.equal(pedalSpeed(0,{gas:true},false,top,.016,1,.78),rivalSpeed(0,setup,2,0,0,.016,1,.78))
 }
+
+// Mateo halves Easy's whole speed curve, including KERS and the AI bonus.
+for(const setup of [0,1,2])for(const v of [0,12,56,70]){
+  for(const boost of [false,true]){
+    const speed=(v,l)=>playerSpeed(v,{gas:true,boost},false,setup,l,.016,1,0)
+    assert.equal(speed(v/2,3),speed(v,0)/2)
+  }
+  for(const curve of [0,.5])for(const power of [1,.9]){
+    const speed=(v,l)=>rivalSpeed(v,setup,l,curve,0,.016,power)
+    assert.equal(speed(v/2,3),speed(v,0)/2)
+  }
+}

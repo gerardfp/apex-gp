@@ -103,7 +103,9 @@ export function frontOff(car,{sections,step,segments}){
   return true
 }
 
-export const pace=level=>level===0 ? .7 : level===1 ? .95 : 1
+// Mateo uses ID 3 to preserve existing saved difficulty IDs.
+export const pace=level=>level===3 ? .35 : level===0 ? .7 : level===1 ? .95 : 1
+export const rivalBonus=level=>level===0||level===3 ? 1.07 : 1
 export function playerSpeed(v,keys,grass,setup,level,dt,traction,gravity){
   const scale=pace(level)
   const max=topSpeed(setup)+(keys.boost?22:0)
@@ -114,7 +116,7 @@ export function topSpeed(setup){
   return 78 + setup * 5
 }
 const throttle={gas:true}
-const cornerPenalty=[3.5,2.5,1.7]
+const cornerPenalty=[3.5,2.5,1.7,3.5]
 // One-based starting slot among opponents. Keep the front trio close even on short grids.
 export function gridPower(slot,count){
   if(slot===1)return 1
@@ -126,7 +128,7 @@ export function rivalSpeed(v,setup,level,curve,grade,dt,power=1,traction=1,bank=
   const scale=pace(level)
   v/=scale
   // Raise the target speed without changing launch acceleration.
-  const max=topSpeed(setup)*power*(level===0 ? 1.07 : 1)
+  const max=topSpeed(setup)*power*rivalBonus(level)
   const target=max/(1+curve*cornerPenalty[level]*[.87,1,1.15][setup]/(traction+Math.abs(bank)*.32))
   const next=v>target ? Math.max(target,v-42*dt*traction) : Math.min(target,pedalSpeed(v,throttle,false,max,dt,power,traction))
   return scale*Math.max(0,next-9.81*grade*dt)

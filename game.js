@@ -62,7 +62,7 @@ const colors = [
     "#ac59ff",
     "#ffffff",
   ],
-  levels = ["Fácil", "Intermedio", "Profesional"],
+  levels = ["Fácil", "Intermedio", "Profesional", "Mateo"],
   tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name),mysteryTrack?"Motorhome":"La Vall d’Uixó"]
 let grid, totalLaps
 let cfg = {
@@ -455,12 +455,12 @@ function updateCar() {
   scene.add(model)
   render()
 }
-const row = (key, items) =>
+const row = (key, items, order=items.map((_,i)=>i)) =>
   "<div class=row>" +
-  items
+  order
     .map(
-      (v, i) =>
-        `<button data-${key}="${i}" class="${cfg[key] === i ? "on" : ""}">${v}</button>`,
+      i =>
+        `<button data-${key}="${i}" class="${cfg[key] === i ? "on" : ""}">${items[i]}</button>`,
     )
     .join("") +
   "</div>"
@@ -469,7 +469,7 @@ const btn = (id, title, cls = "go") =>
 function garage() {
   panel.innerHTML = `<h1>Tu monoplaza</h1><label>Color</label><div class="row colors">${colors.map((c, i) => `<button aria-label="${["Rojo", "Naranja", "Amarillo", "Verde", "Azul", "Violeta", "Blanco"][i]}" style="background:${c}" data-color="${i}" class="${cfg.color === i ? "on" : ""}">${cfg.color === i ? "✔" : ""}</button>`).join("")}</div>
 <label>Configuración</label>${row("setup", ["Agarre", "Equilibrado", "Velocidad"])}
-<label>Dificultad</label>${row("level", levels)}${btn("next", "Continuar")}`
+<label>Dificultad</label>${row("level", levels, [3,0,1,2])}${btn("next", "Continuar")}`
   $("#next").onclick = modes
 }
 panel.onclick = (e) => {

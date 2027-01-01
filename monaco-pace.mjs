@@ -1,4 +1,4 @@
-import {pace,topSpeed,pedalSpeed} from "./steering.mjs"
+import {pace,rivalBonus,topSpeed,pedalSpeed} from "./steering.mjs"
 
 // Lap metres on our spline, apex km/h. Approximations based on Brembo's
 // Monaco 2025 corner chart and 2026 Sainte Devote / Nouvelle Chicane notes.
@@ -40,12 +40,12 @@ export function monacoPlan(length,n,setup,level,traction){
       return diff<-.04?0xff3049:speed[i]<42&&diff<.16?0xffca24:0x26ff92
     },
     rival(r,grade,dt){
-      const bonus=level===0?1.07:1
+      const bonus=rivalBonus(level)
       const u=((r.d+dt*r.speed)%length+length)%length/step,i=Math.floor(u)
       const limit=speed[i]+(speed[(i+1)%n]-speed[i])*(u-i)
       const style=r.id===1?1:1-.02*(1+Math.sin(r.d/93+r.phase))
       const corner=Math.min(1,(max-limit)/25)
-      const target=limit*scale*r.power*bonus*(1-corner*(1-[.86,.94,1][level]*style))
+      const target=limit*scale*r.power*bonus*(1-corner*(1-[.86,.94,1,.86][level]*style))
       const advance=keys=>monacoSpeed(r.speed,keys,false,setup,level,dt,traction,9.81*grade,r.power,bonus)
       return r.speed>target?Math.max(target,advance(brake)):Math.min(target,advance(gas))
     }
