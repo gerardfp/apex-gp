@@ -109,3 +109,7 @@ Referencias fotográficas de La Vall para el modelado en 3D
 - [Centro histórico · La Vall d’Uixó Film Office](https://filmofficelavallduixo.es/#centro-historico) para las proporciones, colores, balcones y portadas de las casas.
 
 Las fachadas se generan por tramos y combinan rasgos de varias calles. Las fotografías se usaron como referencia visual y no se incluyen en el juego.
+
+En una segunda pasada se revisaron 37 panorámicas de Google Street View distribuidas por el recorrido. Entre las referencias están el [paseo de Sud-oest](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=39.82126,-0.23691&heading=282), la [entrada por Andalusia](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=39.82519,-0.22287&heading=144) y [Cor de Jesús](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=39.8231989,-0.2294624&heading=274). No se descargan imágenes de Google en el juego. La pista mantiene su ancho de competición y las barreras sustituyen al estacionamiento. El paseo discurre a la izquierda de la recta de meta.
+
+En `vall.mjs`, las distancias se miden desde meta. Las posiciones negativas se sitúan en la última recta. Las fachadas usan módulos de distinta altura según el barrio. Se conservan las posiciones de los muros de colisión incluso en los tramos con barandilla baja.

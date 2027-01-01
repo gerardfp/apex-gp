@@ -7,11 +7,11 @@ const style = read("style.css").replace(
 )
 const html = read("index.html")
   .replace(
-    '<link rel=stylesheet href="style.css?v=27">',
+    '<link rel=stylesheet href="style.css?v=28">',
     () => "<style>" + style + "</style>",
   )
   .replace(
-    '<script src="app.js?v=27"></script>',
+    '<script src="app.js?v=28"></script>',
     () =>
       "<script>" +
       read("app.js").replaceAll("</script", "<\\/script") +

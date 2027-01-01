@@ -27,6 +27,13 @@ export function buildWalls({profile,at,point,box,add,n,length,paint}){
       const w=Math.hypot(dx,dz),x=(p.x+q.x)/2,z=(p.z+q.z)/2,y=(p.y+q.y)/2
       const tilt=Math.atan2(dy,w),yaw=Math.atan2(-dz,dx)
       const bar=(h,height,depth,color)=>box(x,y+h,z,Math.hypot(w,dy)+.045,height,depth,color,tilt,yaw)
+      if(profile.streetBarriers){
+        bar(.35,.84,.38,paint(d,side))
+        if(i%3===0)box(p.x,p.y+1.14,p.z,.075,1,.075,0x354151)
+        bar(1.58,.075,.09,0x354151)
+        pair.push({p,q})
+        continue
+      }
       bar(.58,1.3,.36,paint(d,side))
       if(i%2===0)box(p.x,p.y+2.35,p.z,.095,2.7,.095,0x33404a)
       for(const h of [1.65,2.65,3.65]){
@@ -38,6 +45,7 @@ export function buildWalls({profile,at,point,box,add,n,length,paint}){
     }
     segments.push(pair)
   }
+  if(!rails.length)return {segments,step}
   const wires=new T.BufferGeometry()
   wires.setAttribute("position",new T.Float32BufferAttribute(rails,3))
   wires.computeVertexNormals()
