@@ -34,7 +34,8 @@ import {initTiming,recordPassage,interval,gapLabel} from "./timing.mjs"
 import {startingGrid} from "./drivers.mjs"
 import {buildMonza,monzaRunoff,tifosiSound} from "./monza.mjs"
 import {ardennes,spaSigns} from "./spa.mjs"
-import {monacoScenery,monacoSigns} from "./monaco.mjs"
+import {monacoPlan,monacoSpeed} from "./monaco-pace.mjs"
+import {monacoScenery,monacoSigns,monacoProfile,monacoStreet} from "./monaco.mjs"
 import {height,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
@@ -635,7 +636,9 @@ function point(p, l, y = 0) {
   return new T.Vector3(p.x - sin(p.h) * l, y+p.y+(p.bank||0)*clamp(l,-15,15), p.z - cos(p.h) * l)
 }
 let roadMesh,frameId,wallMesh,activeProfile
+let streetPlan
 const environments={
+  6:[monacoProfile,monacoStreet],
   44:[mysteryTrack?{...vallProfile,hideNames:true}:vallProfile,vallScenery],
   20:[zandvoortProfile,zandvoortScenery],19:[hungaroringProfile,hungaroringScenery],27:[yasProfile,yasScenery],
   25:[vegasProfile,vegasScenery],5:[madridProfile,madridScenery],23:[austinProfile,austinScenery],
@@ -724,7 +727,8 @@ function circuit() {
   wallMesh=custom?.walls
   traction=cfg.rain ? .78 : 1
   const fixtures=[]
-  guide=racingLine(at,point,length,n,topSpeed(cfg.setup)*pace(cfg.level),[34,31,28][cfg.setup]*traction*pace(cfg.level),profile?d=>section(profile,d).edge:null)
+  streetPlan=monaco?monacoPlan(length,n,cfg.setup,cfg.level,traction):null
+  guide=racingLine(at,point,length,n,topSpeed(cfg.setup)*pace(cfg.level),[34,31,28][cfg.setup]*traction*pace(cfg.level),profile?d=>section(profile,d).edge:null,streetPlan)
   aids()
   if(monaco){
     monacoScenery({box,add,at,point,path,length})
@@ -832,13 +836,8 @@ function circuit() {
       if(track>=5 && path.some(q=>(q.x-p.x)**2+(q.z-p.z)**2<121 && Math.abs(q.y-p.y)<4)) continue
       const end=point(b,s*13), dx=end.x-p.x, dz=end.z-p.z, dy=end.y-p.y
       box((p.x+end.x)/2,(p.y+end.y)/2+.39,(p.z+end.z)/2,
-          Math.hypot(dx,dy,dz)+.12,1.08,.45,monza?([0x008952,white,0xd7162e][Math.floor(i/4)%3]):spa?(i%10<5?0xe42d30:0xffcb16):i%6<3?white:monaco?0xd9203a:0x263457,
+          Math.hypot(dx,dy,dz)+.12,1.08,.45,monza?([0x008952,white,0xd7162e][Math.floor(i/4)%3]):spa?(i%10<5?0xe42d30:0xffcb16):i%6<3?white:0x263457,
           Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dz,dx))
-      if(monaco){
-        if(i%2===0)box(p.x,p.y+2.35,p.z,.15,3,.15,0x3c4656)
-        for(const y of [1.35,3.8])box((p.x+end.x)/2,(p.y+end.y)/2+y,(p.z+end.z)/2,Math.hypot(dx,dy,dz)+.12,.08,.08,0x555f70,Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dz,dx))
-        continue
-      }
       if(tracks[track]==="Suzuka" && i/n>.66 && Math.hypot(a.x-610,a.z+633)<150)continue
       const ahead = diff(at((length * i) / n + 18).h - a.h)
       if (i % 2 === 0 && ahead * s > 0.21) {
@@ -1125,11 +1124,11 @@ function update(dt) {
   const boosting = keys.boost && me.k > 0 && !keys.brake && me.speed>=0
   me.k = clamp(me.k + dt * (boosting ? -27 : keys.brake && me.speed>0 ? 13 : 1.6), 0, 100)
   const gravity=9.81*gradeAt(me.d)*cos(me.h-at(me.d).h)
-  me.speed=playerSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},
+  me.speed=(streetPlan?monacoSpeed:playerSpeed)(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},
     frontOff(me,roadMesh),cfg.setup,cfg.level,dt,traction,gravity)
   me.profile=cfg.sens
   const {x,z,h,l,d}=me
-  drive(me,steer,cfg.setup,dt,traction,bank)
+  drive(me,steer,cfg.setup,dt,traction,bank,track===6)
   const road=locate(me,at)
   if(wallMesh ? touchesWall(me,wallMesh) : Math.abs(me.l)>11.5-1.6*Math.abs(sin(me.h-road.h))){
     // Reject only the step into the wall. The opposite pedal remains available.
@@ -1149,7 +1148,7 @@ function update(dt) {
       if(dist===0)bend=turn
       curve=Math.max(curve,Math.abs(turn)*(1-dist/150))
     }
-    r.speed=rivalSpeed(r.speed,cfg.setup,cfg.level,cornerDemand(r,curve),gradeAt(r.d),dt,r.power,traction,(track===20||track===15||track===5)?at(r.d).bank:0)
+    r.speed=streetPlan?streetPlan.rival(r,gradeAt(r.d),dt):rivalSpeed(r.speed,cfg.setup,cfg.level,cornerDemand(r,curve),gradeAt(r.d),dt,r.power,traction,(track===20||track===15||track===5)?at(r.d).bank:0)
     const before=r.d
     const lapD=activeProfile ? (r.d+length)%length : 0
     const castle=track===21 && lapD>2490 && lapD<2820

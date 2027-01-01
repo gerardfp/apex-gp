@@ -2,7 +2,7 @@ import * as T from "three"
 
 // Sample the same cross sections as the asphalt. Smooth the apex offsets
 // and propagate braking distances backwards across the start/finish line.
-export function racingLine(at,point,length,n,max,grip,halfWidth){
+export function racingLine(at,point,length,n,max,grip,halfWidth,plan){
   const step=length/n, path=Array.from({length:n},(_,i)=>at(i*step))
   const wrap=i=>(i+n)%n
   const span=Math.round(15/step),approach=Math.round(62/step)
@@ -33,7 +33,7 @@ export function racingLine(at,point,length,n,max,grip,halfWidth){
   const positions=[],colors=[]
   for(let i=0;i<n;i++){
     const j=wrap(i+1)
-    const color=new T.Color(speed[i]>speed[j]+step*grip*.7?0xff3049:speed[i]<max*max*.98 && limits[i]<max*max*.98?0xffca24:0x26ff92)
+    const color=new T.Color(plan?plan.color(i):speed[i]>speed[j]+step*grip*.7?0xff3049:speed[i]<max*max*.98 && limits[i]<max*max*.98?0xffca24:0x26ff92)
     for(const [k,s] of [[i,-1],[j,1],[j,-1],[i,-1],[i,1],[j,1]]){
       const p=point(path[k],offset[k]+s*.57,path[k].bank ? .09 : .055)
       positions.push(p.x,p.y,p.z)

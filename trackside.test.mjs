@@ -1,3 +1,4 @@
+import {monacoProfile} from "./monaco.mjs"
 import {monumentalBank} from "./venues.mjs"
 import {readFileSync} from "node:fs"
 import assert from "node:assert/strict"
@@ -10,8 +11,8 @@ import {frontOff,roadEdges} from "./steering.mjs"
 assert.equal(monumentalBank(2490),-.24)
 for(const d of [2200,2780])assert.equal(Math.abs(monumentalBank(d)),0)
 
-for(const [id,file] of [[44,"vall"],[20,"zandvoort"],[19,"hungaroring"],[27,"yas"],[25,"vegas"],[5,"madrid"],[23,"austin"],[12,"melbourne"],[13,"shanghai"],[14,"bahrain"],[11,"interlagos"],[18,"spielberg"],[24,"mexico"],[22,"singapore"],[9,"suzuka"],[10,"silverstone"],[15,"jeddah"],[17,"montreal"],[21,"baku"]]){
-const profile=JSON.parse(readFileSync(new URL("./"+file+".json",import.meta.url)))
+for(const [id,file] of [[6,"monaco"],[44,"vall"],[20,"zandvoort"],[19,"hungaroring"],[27,"yas"],[25,"vegas"],[5,"madrid"],[23,"austin"],[12,"melbourne"],[13,"shanghai"],[14,"bahrain"],[11,"interlagos"],[18,"spielberg"],[24,"mexico"],[22,"singapore"],[9,"suzuka"],[10,"silverstone"],[15,"jeddah"],[17,"montreal"],[21,"baku"]]){
+const profile=id===6?monacoProfile:JSON.parse(readFileSync(new URL("./"+file+".json",import.meta.url)))
 const curve=new T.CatmullRomCurve3(layouts[id].map(([x,z])=>new T.Vector3(x,0,z)),true)
 curve.arcLengthDivisions=3000
 const length=curve.getLength(),n=Math.ceil(length/(id===20?2.5:2.8))
@@ -30,6 +31,13 @@ for(let i=0;i<n;i++)road.segment(i,at(i*length/n),at((i+1)*length/n),0)
 for(let d=0;d<length;d++){
   assert.equal(touchesWall(car(d,0),walls),false,"wall at "+d)
   assert.equal(frontOff(car(d,0),roadMesh),false,"gap at "+d)
+}
+if(id===6){
+  for(const s of [-1,1]){
+    assert.equal(touchesWall(car(390,5.5*s),walls),true)
+    assert.equal(touchesWall(car(390,4.7*s),walls),false)
+  }
+  continue
 }
 if(id===44){
   // Check low side roads and pavements as well as building corners.

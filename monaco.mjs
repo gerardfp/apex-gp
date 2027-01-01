@@ -67,6 +67,23 @@ export function monacoScenery({box,add,at,point,path,length}){
       if((d<1450 || d>3100)&&away(p,40))building(p,a.h,i,36,9+i%8)
     }
   }
+  // Trees screen the villas on the climb and shade the Casino approaches.
+  for(let d=285;d<1440;d+=14){
+    if(d>580&&d<740||d>1120&&d<1350)continue
+    const a=at(d),p=point(a,d%3?-11:11)
+    if(!away(p,9))continue
+    box(p.x,p.y+3,p.z,.47,7,.47,0x76513a)
+    add(new T.DodecahedronGeometry(3.3+d%4*.44),d%3?0x287454:0x508641,p.x,p.y+7,p.z)
+    add(new T.IcosahedronGeometry(2.7),0x6da34b,p.x+1,p.y+9,p.z)
+  }
+  // Moorings just beyond the tunnel. Keep hulls clear of the chicane.
+  for(let d=1940;d<2120;d+=28){
+    const a=at(d),p=point(a,-33)
+    if(!away(p,27))continue
+    yacht(p.x,p.z,a.h+PI/2,1.55)
+    box(p.x,9,p.z,.22,19,.22,white)
+    for(let i=0;i<3;i++)box(p.x,13+i*2,p.z,5-i, .19,.23,white,0,a.h)
+  }
   // Twin pavilion roofs in the Casino sector.
   const casino=at(895)
   for(const s of [-1,1]){
@@ -80,7 +97,7 @@ export function monacoScenery({box,add,at,point,path,length}){
       box(x,p.y+36,z,.3,4,.3,0xffb400)
     }
   }
-  for(const d of [2460,3050]){
+  for(const d of [0,510,1010,2460,3050]){
     const a=at(d)
     for(const s of [-1,1]){
       const p=point(a,s*12)
@@ -112,8 +129,13 @@ export function monacoScenery({box,add,at,point,path,length}){
     const wall=point(a,13.7)
     box(wall.x,a.y+3.4,wall.z,7,7.4,1.2,0x657088,0,a.h)
     for(const side of [-1,1]){
-      const p=point(a,side*7)
-      box(p.x,a.y+6.92,p.z,4.7,.18,.55,0xfff6b2,0,a.h)
+      const p=point(a,side*3.6)
+      box(p.x,a.y+6.92,p.z,4.8,.18,.43,0xffb536,0,a.h)
+    }
+    for(const side of [-1,1]){
+      const panel=point(a,side*7.9)
+      box(panel.x,a.y+2.7,panel.z,5.5,3.2,.35,0x1e416d,0,a.h)
+      box(panel.x,a.y+4.3,panel.z,5.5,.15,.4,0x839bb5,0,a.h)
     }
     if(d%15===0){
       const p=point(a,-13.7)
@@ -133,10 +155,120 @@ export function monacoSigns(world,at){
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
   const material=new T.MeshBasicMaterial({map})
-  for(const d of [0,1540,2460,3050]){
-    const a=at(d),sign=new T.Mesh(new T.BoxGeometry(.8,2.1,25),material)
+  const green=canvas.cloneNode()
+  const g=green.getContext("2d")
+  g.fillStyle="#008268";g.fillRect(0,0,1024,96)
+  g.fillStyle="#fff";g.font=ctx.font;g.textAlign="center";g.fillText("◆    M O N T E   C A R L O    ◆",512,73)
+  const greenMap=new T.CanvasTexture(green)
+  greenMap.colorSpace=T.SRGBColorSpace
+  const casino=new T.MeshBasicMaterial({map:greenMap})
+  for(const d of [0,510,1010,1540,2460,3050]){
+    const a=at(d),sign=new T.Mesh(new T.BoxGeometry(.8,2.1,25),d===1010?casino:material)
     sign.rotation.y=a.h
     sign.position.set(a.x+cos(a.h),a.y+(d===1540?7:8),a.z-sin(a.h))
     world.add(sign)
   }
+}
+
+import {buildWalls,roadBands,signage} from "./trackside.mjs"
+
+export const monacoProfile={
+  widths:[[0,7,8,8],[195,6,7,7],[262,5.8,9,7.2],[312,5.6,6.4,6.4],
+    [715,5.6,6.4,6.4],[840,6,7.5,7.5],[960,6,7.6,7.5],[1100,5.3,6.4,6.4],
+    [1170,5.4,7.7,6.8],[1250,5,6.4,6.4],[1310,5.6,7,7.6],[1360,5,6.4,6.4],
+    [1490,5.3,6.4,6.7],[1550,6.2,7,7],[2020,6.2,7,7],[2140,5.6,7,8],
+    [2180,5.7,7.2,7.2],[2220,5.6,7,7],[2400,5.4,6.8,6.8],[2520,5.8,7.2,7.2],
+    [2800,5.8,7.2,7.2],[2950,5.2,6.6,6.6],[3090,5.3,6.7,6.7],[3220,7,8,8],[3337,7,8,8]],
+  kerbs:[[247,278,1],[288,307,-1],[727,759,-1],[800,901,-1],[933,972,1],
+    [1157,1186,1],[1283,1336,-1],[1399,1425,1],[1474,1507,1],
+    [2136,2162,-1],[2163,2188,1],[2195,2216,-1],[2420,2451,-1],
+    [2576,2605,-1],[2614,2645,1],[2746,2770,1],[2775,2807,-1],
+    [2970,3005,1],[3056,3087,1],[3110,3150,-1]],
+  bridges:[],braking:[[262,-1],[1170,-1],[2150,1],[2759,-1],[2982,-1]]
+}
+
+// Each row of the atlas is one stretch of the city. Repeat along the wall,
+// preserving the direction of the lettering on opposite sides of the street.
+const panels=[
+  ["#101622","#75dbff","◆   A P E X   ◆"],["#008268","#ffffff","MONTE  CARLO"],
+  ["#16151f","#ffd363","◆   MONACO   ◆"],["#19469a","#ffffff","APEX   //   GP"],
+  ["#981432","#ffffff","PORT   HERCULE"],["#828992","#ffffff",""]]
+function zone(d,s){
+  if(d<730)return 0
+  if(d<1060)return 1
+  if(d<1540)return 2
+  if(d<1900)return 5
+  if(d<2210)return s<0?4:1
+  if(d<2530)return s<0?5:0
+  return d<2860?3:2
+}
+function wallArt(world,{segments,step}){
+  const canvas=document.createElement("canvas")
+  canvas.width=512;canvas.height=512
+  const ctx=canvas.getContext("2d")
+  ctx.font="italic 900 39px sans-serif";ctx.textAlign="center"
+  panels.forEach(([bg,ink,label],i)=>{
+    ctx.fillStyle=bg;ctx.fillRect(0,i*64,512,64)
+    if(i===5){
+      for(const y of [0,21,42]){
+        ctx.fillStyle="#c8ced6";ctx.fillRect(0,i*64+y,512,6)
+        ctx.fillStyle="#434d5b";ctx.fillRect(0,i*64+y+15,512,6)
+      }
+    }else{
+      ctx.fillStyle=ink;ctx.fillText(label,256,i*64+45)
+      ctx.fillRect(0,i*64+59,512,3)
+    }
+  })
+  const pos=[],uv=[]
+  segments.forEach((pair,i)=>pair.forEach(({p,q},j)=>{
+    const side=j?1:-1,row=zone((i+.5)*step,side)
+    const dx=q.x-p.x,dz=q.z-p.z,k=.195*side/Math.hypot(dx,dz)
+    for(const [t,h] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+      const a=t?q:p
+      pos.push(a.x+dz*k,a.y+h*1.25-.03,a.z-dx*k)
+      uv.push(-side*(i+t)/4,1-(row+.96-.92*h)/8)
+    }
+  }))
+  const g=new T.BufferGeometry()
+  g.setAttribute("position",new T.Float32BufferAttribute(pos,3))
+  g.setAttribute("uv",new T.Float32BufferAttribute(uv,2))
+  const map=new T.CanvasTexture(canvas)
+  map.anisotropy=4;map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace
+  world.add(new T.Mesh(g,new T.MeshBasicMaterial({map,side:T.DoubleSide})))
+}
+export function monacoStreet(kit){
+  const {at,point,box,length,path}=kit
+  const walls=buildWalls({...kit,paint:()=>0x343b47})
+  const road=roadBands({...kit,runoff:d=>d>1540&&d<1900?0x303341:0x827d80})
+  const signs=signage(kit)
+  for(let d=0;d<length;d+=9){
+    const a=at(d),b=at(d+3)
+    if(Math.abs(Math.sin(a.h-b.h))<.055)
+      box((a.x+b.x)/2,(a.y+b.y)/2+.012,(a.z+b.z)/2,3,.015,.14,0xdedbd6,Math.atan2(a.y-b.y,3),a.h)
+  }
+  for(const d of [204,1008,2370,2900]){
+    const a=at(d)
+    for(let i=-5;i<=5;i++){
+      const p=point(a,i*.91)
+      box(p.x,p.y+.02,p.z,2.4,.02,.46,0xd9d8d1,Math.atan2(at(d-1).y-at(d+1).y,2),a.h)
+    }
+  }
+  // Stepped temporary stands above the harbour, with flags on the top deck.
+  for(let d=2300;d<2860;d+=16){
+    const a=at(d),p=point(a,16)
+    if(path.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<13))continue
+    for(let row=0;row<7;row++){
+      const r=point(a,10+row*1.55)
+      box(r.x,r.y+row*.58,r.z,16,2+row,1.65,navy,0,a.h)
+      for(let j=0;j<12;j++){
+        const u=(j-5.5)*1.3
+        box(r.x+u*cos(a.h),r.y+1.4+row*1.08,r.z-u*sin(a.h),1.2,.82,.85,
+          [red,white,0x297aba,0xffb720,cream][(d+j*7+row*3)%5],0,a.h)
+      }
+    }
+    const f=point(a,20)
+    box(f.x,f.y+6,f.z,.12,12,.12,navy)
+    for(let k=0;k<2;k++)box(f.x+cos(a.h),f.y+11.7-k*.62,f.z-sin(a.h),2,.62,.09,k?white:red,0,a.h)
+  }
+  return {road,walls,attach(world){wallArt(world,walls);signs.attach(world)}}
 }

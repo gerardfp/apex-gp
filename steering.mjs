@@ -26,13 +26,14 @@ export function readWheel(a, rotation, center, sensitivity, reverse) {
 }
 
 // World-space motion. No track data feeds the steering.
-export function drive(car, input, setup, dt, traction=1, bank=0) {
+export function drive(car, input, setup, dt, traction=1, bank=0,street=false) {
   const v = car.speed
   const response = (Math.abs(input) < Math.abs(car.wheel) ? 18 : 10) * [0.65,1,1.8][car.profile ?? 1]
   car.wheel += (input - car.wheel) * (1 - Math.exp(-response * dt))
   if (Math.abs(car.wheel) < 0.001) car.wheel = 0
   const grip = [34, 31, 28][setup]*traction - Math.sign(car.wheel)*9.81*bank
-  const yaw = car.wheel * Math.sign(v) * Math.min(Math.abs(v) / 12, 1.65, grip / Math.max(Math.abs(v), 1)) * dt
+  const lock=street?9:12
+  const yaw = car.wheel * Math.sign(v) * Math.min(Math.abs(v) / lock, street?2:1.65, (grip+(street?Math.min(16,v*v*.006)*traction:0)) / Math.max(Math.abs(v), 1)) * dt
   car.x -= Math.cos(car.h - yaw / 2) * v * dt
   car.z += Math.sin(car.h - yaw / 2) * v * dt
   car.h -= yaw
