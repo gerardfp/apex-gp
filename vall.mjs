@@ -73,17 +73,17 @@ function houses(kit){
   for(const s of [-1,1]){
     let index=0
     // Distances wrap through the start line on Sud-oest.
-    for(let d=1100;d<5850;){
-      const paseo=d>5150
-      const avenue=paseo||d>3790||d>2480&&d<2670
+    for(let d=1100;d<5842;){
+      const paseo=d>5142
+      const avenue=paseo||d>3782||d>2480&&d<2670
       const w=avenue?16:8+(index*7)%5
       const n=index+++(s<0?3:0)
       const mid=d+w/2
       d+=w+(n%9===0?5:.05)
       const inRange=(start,end)=>mid>=start&&mid<end
-      if(houseFront(kit.profile,mid)||inRange(4680,5020)||inRange(3520,3930)||inRange(2940,3060)||inRange(1350,1490))continue
+      if(houseFront(kit.profile,mid)||inRange(4672,5012)||inRange(3512,3922)||inRange(2940,3060)||inRange(1350,1490))continue
       if(s>0&&(inRange(1120,1190)||inRange(1270,1570)||inRange(2110,2280)||
-          inRange(2670,3200)||inRange(4070,4380)))continue
+          inRange(2670,3200)||inRange(4062,4372)))continue
       if(s<0&&(inRange(1180,1330)||inRange(1970,2060)||inRange(2750,3170)||inRange(3200,3260)))continue
       const a=at(mid),offset=paseo&&s<0?33:avenue?20:17.2
       const p=point(a,s*offset)
@@ -109,7 +109,7 @@ function houses(kit){
         for(let i=-4;i<=4;i++)detail(.44*i,4,6.75,.07,.8,.07,iron)
         continue
       }
-      const floors=inRange(1490,1550)?4:avenue?(mid>3900&&mid<4480?1+n%5:3+n%3):1+n%2
+      const floors=inRange(1490,1550)?4:avenue?(mid>3892&&mid<4472?1+n%5:3+n%3):1+n%2
       const facade=inRange(1490,1550)?0x96a96e:inRange(2090,2150)&&s<0?0x9b4850:
         inRange(2300,2370)&&s<0?0x5671ba:paseo?[0xeead92,0xffd69f,0xe7be96,0xffefcf][n%4]:plaster[n%7]
       const h=3.6+floors*3.1,accent=n%5===0?blue:0x9b6b46
@@ -154,9 +154,9 @@ function streets({at,point,block,light,clear,box,add,trees}){
     trees(2700,3070,s,26)
   }
   // Lower blocks behind the first row keep the town visible at junctions.
-  for(let d=1500;d<5170;d+=32)for(const s of [-1,1]){
-    if(d>4890&&d<5020)continue
-    if(s===1&&(d<1750||d>4000&&d<4500||d>4650&&d<4910))continue
+  for(let d=1500;d<5162;d+=32)for(const s of [-1,1]){
+    if(d>4882&&d<5012)continue
+    if(s===1&&(d<1750||d>3992&&d<4492||d>4642&&d<4902))continue
     if(!clear(point(at(d),s*49),36))continue
     const h=10+5*sin(d)
     block(d,s*49,h/2-3,31,h+6,21,stucco[d%5])
@@ -164,7 +164,7 @@ function streets({at,point,block,light,clear,box,add,trees}){
     for(let i=3;i<h;i+=3)block(d,s*38,i,27,1.3,.55,0x596572)
   }
   // Lower roofline beneath the bell tower, leaving an open view from Cor de Jesús.
-  for(let d=4040;d<4490;d+=19){
+  for(let d=4032;d<4482;d+=19){
     const h=7+2*sin(d)
     block(d,38,h/2-2,19,h+4,16,stucco[d%6])
     block(d,38,h,19.5,.7,17,tile)
@@ -241,7 +241,7 @@ function aqueduct(kit){
 }
 
 function churches({at,point,add,box}){
-  const p=point(at(4435),154)
+  const p=point(at(4427),154)
   const oct=(y,r,h,c)=>add(new T.CylinderGeometry(r,r,h,8),c,p.x,p.y+y,p.z)
   const ashlar=0xc39e78
   box(p.x,p.y+9,p.z,13,35,13,ashlar)
@@ -263,7 +263,7 @@ function churches({at,point,add,box}){
   box(p.x,p.y+64,p.z,.33,5,.33,0x423635)
   box(p.x,p.y+65,p.z,2.7,.32,.32,0x423635)
   // Sant Àngel has a tiled dome with pale radial ribs, distinct from the belfry.
-  for(const [q,r] of [[point(at(1786),152),11],[point(at(4435),154),8]]){
+  for(const [q,r] of [[point(at(1786),152),11],[point(at(4427),154),8]]){
     if(r===8)q.x+=23
     box(q.x,q.y+7,q.z,31,24,36,0xcfa77a)
     add(new T.CylinderGeometry(r,r,8,8),cream,q.x,q.y+21,q.z)
@@ -277,7 +277,7 @@ function churches({at,point,add,box}){
 // The blocks around Plaça de la Pau follow the street grid rather than
 // the racing arc. Keep the forecourt open in front of the clock tower.
 function centre(kit){
-  const origin=kit.at(4810)
+  const origin=kit.at(4802)
   const stucco=[0xf1ba87,0xffefd6,0xc97958,0xffda92,0xacc5c8,0xe89c7c]
   const iron=0x323d48
   function building(x,z,yaw,d,w,floors,i){
@@ -313,21 +313,21 @@ function centre(kit){
   }
   for(let i=0;i<8;i++){
     const x=117-i*14
-    building(x,25-x*.133,PI+.132,4692+14*i,14,3+i%3,i)
-    building(x,-34-x*.133,.132,4692+14*i,14,i>=6?2:2+(i*2)%3,i+4)
+    building(x,25-x*.133,PI+.132,4684+14*i,14,3+i%3,i)
+    building(x,-34-x*.133,.132,4684+14*i,14,i>=6?2:2+(i*2)%3,i+4)
   }
   // Chamfered corner on the inside, opposite the fountain.
-  building(2,31,-2.36,4828,14,3,7)
-  for(let i=0;i<2;i++)building(-7,48+i*15,-PI/2,4871+i*15,15,4-i,8+i)
+  building(2,31,-2.36,4820,14,3,7)
+  for(let i=0;i<2;i++)building(-7,48+i*15,-PI/2,4863+i*15,15,4-i,8+i)
   // West side facing Cor de Jesús, with a gap for the side street.
-  building(-41,-25,1.04,4818,18,3,5)
-  building(-66,78,PI/2,4899,23,2,8)
-  for(let i=0;i<6;i++)building(-61,-11+14*i,PI/2,4835+10*i,14,[3,4,5,4,3,3][i],i+1)
+  building(-41,-25,1.04,4810,18,3,5)
+  building(-66,78,PI/2,4891,23,2,8)
+  for(let i=0;i<6;i++)building(-61,-11+14*i,PI/2,4827+10*i,14,[3,4,5,4,3,3][i],i+1)
 }
 
 function town(kit){
   const {at,point,box,add}=kit
-  const p=point(at(4810),39),yaw=.72
+  const p=point(at(4802),39),yaw=.72
   const {part,detail,pos}=frontage(kit,p,yaw)
   const plaster=0xfff8e6,trim=0x938e81,glass=0x354351
   const round=(x,y,z,r,depth,color)=>{
@@ -395,7 +395,7 @@ function town(kit){
       row.detail(0,j-1.1,6.4,16,.22,1,cream)
     }
   }
-  for(const d of [4695,4713]) {
+  for(const d of [4687,4705]) {
     const q=point(at(d),21)
     box(q.x,q.y+2,q.z,.55,7,.55,0x62412d)
     add(new T.DodecahedronGeometry(4.5),0x4b823c,q.x,q.y+7,q.z)
@@ -408,7 +408,7 @@ function town(kit){
     const t=i*PI/6
     box(f.x+2.62*cos(t),f.y+1.57,f.z+2.62*sin(t),.1,1.6,.1,0xace2ef)
   }
-  for(const d of [4870,4890]){
+  for(const d of [4862,4882]){
     const p=point(at(d),15)
     box(p.x,p.y+4,p.z,.65,11,.65,0x91603b)
     for(let j=0;j<8;j++){
@@ -424,7 +424,7 @@ function casetes(kit){
   const {at,point,add}=kit
   const white=0xfffdf4,iron=0x253537,sill=0xbcb8ad
   for(const s of [-1,1])for(let i=0;i<6;i++){
-    const a=at(4910+i*18+s),yaw=a.h+(s<0?PI:0)
+    const a=at(4902+i*18+s),yaw=a.h+(s<0?PI:0)
     const {part,detail,pos}=frontage(kit,point(a,s*21),yaw)
     function solid(g,c,x,y,z,rx=0){
       const p=pos(x,y,z)
@@ -467,8 +467,8 @@ function casetes(kit){
 export function vallScenery(ctx){
   return venue(ctx,d=>d>1300&&d<1500?0x536064:
     d>450&&d<1080?0x356958:d>2100&&d<2450?0xded5bf:
-    d>=4900&&d<5019?0xfffdf4:d>3480&&d<3780?0xa9d3dc:Math.floor(d/42)%4?0xe7ded2:teal,
-    d=>d<460||d>3790?0xd39b83:0xb8aa98,
+    d>=4892&&d<5011?0xfffdf4:d>3480&&d<3772?0xa9d3dc:Math.floor(d/42)%4?0xe7ded2:teal,
+    d=>d<460||d>3782?0xd39b83:0xb8aa98,
     kit=>{
       neighbourhoods(kit)
       houses(kit)
@@ -591,7 +591,7 @@ function neighbourhoods(kit){
     block(2995,s*14,6,60,.5,.5,s<0?0xe04832:white)
   }
   // Andalusia, with a painted blue hillside motif and a line of small trees.
-  for(let d=3480;d<3780;d+=4){
+  for(let d=3480;d<3772;d+=4){
     wall(d,4,-15,1.1,5,.62,white)
     const y=1.8+.73*sin(d/11)
     block(d,-14.6,y,4.4,.72,.24,d%12===0?0x458995:0x50709e,-.07*cos(d/11),true)
@@ -599,7 +599,7 @@ function neighbourhoods(kit){
     if(d%24===0)tree(d,14,3)
   }
   // Petrol stations near the bends and the silver library opposite the second.
-  for(const d of [3130,3880]){
+  for(const d of [3130,3872]){
     const p=point(at(d),-26)
     if(!clear(p,19))continue
     block(d,-26,6.6,26,1.3,17,white)
@@ -609,24 +609,24 @@ function neighbourhoods(kit){
       block(d+x,-24,1,1.5,2,.85,teal)
     }
   }
-  block(3900,26,4,36,13,18,0xb6c1c1)
-  for(let i=0;i<7;i++)block(3900,16.75,6+i*.7,36,.24,.62,0x626e76)
-  sign(3900,16.1,4.45,14,1.8,"BIBLIOTECA","#00785c",-PI/2)
+  block(3892,26,4,36,13,18,0xb6c1c1)
+  for(let i=0;i<7;i++)block(3892,16.75,6+i*.7,36,.24,.62,0x626e76)
+  sign(3892,16.1,4.45,14,1.8,"BIBLIOTECA","#00785c",-PI/2)
   for(const s of [-1,1]){
-    if(s<0)for(let d=4710;d<4800;d+=26)tree(d,-14.5,2.4)
-    for(let d=3920;d<4700;d+=16)tree(d,12.5*s,2.25)
-    for(let d=5020;d<5110;d+=15)tree(d,12.8*s,3.2)
-    for(let d=2250;d<5110;d+=48)if(!houseFront(kit.profile,d))lamp(d,12*s)
+    if(s<0)for(let d=4702;d<4792;d+=26)tree(d,-14.5,2.4)
+    for(let d=3912;d<4692;d+=16)tree(d,12.5*s,2.25)
+    for(let d=5012;d<5102;d+=15)tree(d,12.8*s,3.2)
+    for(let d=2250;d<5102;d+=48)if(!houseFront(kit.profile,d))lamp(d,12*s)
   }
   // Overhead utility lines and the arched signal arms along Cor de Jesús.
-  for(const d of [1590,1722,1870,2352,2410,2650,4018,4310]){
+  for(const d of [1590,1722,1870,2352,2410,2650,4010,4302]){
     const a=at(d)
     for(const k of [-1,1]){
       const p=point(a,k*8,9.4)
       light(p,16.2,.06,.06,a.h+PI/2,0x343338,k*.065)
     }
   }
-  for(const d of [4152,4445,4576]){
+  for(const d of [4144,4437,4568]){
     const a=at(d)
     block(d,-12,2.9,.26,7.8,.26,iron)
     for(let j=0;j<7;j++){
@@ -637,12 +637,12 @@ function neighbourhoods(kit){
     block(d-.3,-7,9.25,.1,.38,.38,0x52ff89,0,true)
   }
   // Sheltered bus stop at the entrance to Plaça de la Pau.
-  block(4764,14,3.2,8,.32,3.4,iron)
-  block(4764,14.9,1.4,8,3.6,.12,0x759798)
-  block(4764,14,.62,6,.2,.65,tile)
-  for(const x of [-3.8,3.8])block(4764+x,13.3,1.3,.16,3.6,.16,iron)
+  block(4756,14,3.2,8,.32,3.4,iron)
+  block(4756,14.9,1.4,8,3.6,.12,0x759798)
+  block(4756,14,.62,6,.2,.65,tile)
+  for(const x of [-3.8,3.8])block(4756+x,13.3,1.3,.16,3.6,.16,iron)
   // Short zebra markings follow the local grade at each crossing.
-  for(const d of [364,556,830,1590,2035,2375,2452,2664,3110,3775,4158,4560,4748,4948,5078]){
+  for(const d of [364,556,830,1590,2035,2375,2452,2664,3110,3767,4150,4552,4740,4940,5070]){
     const a=at(d),tilt=-Math.atan((at(d+1).y-at(d-1).y)/2)
     for(let i=-6;i<=6;i++)light(point(a,i,.047),2.6,.025,.49,a.h,0xe3e1d9,tilt)
   }

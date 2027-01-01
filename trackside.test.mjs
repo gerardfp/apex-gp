@@ -32,6 +32,8 @@ for(let d=0;d<length;d++){
   assert.equal(frontOff(car(d,0),roadMesh),false,"gap at "+d)
 }
 if(id===44){
+  // Andalusia is straight between the rounded junctions.
+  for(let d=3260;d<=3740;d+=5)assert.ok(Math.abs(at(d).h-at(3500).h)<.0001)
   for(const d of [1780,2152,2370])for(const side of [-1,1]){
     const i=Math.round(d/walls.step),m=i*walls.step
     const facade=walls.segments[i][side<0?0:1].p
