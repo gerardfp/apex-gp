@@ -92,8 +92,28 @@ function streetHouses(kit){
   for(const [a,b,s,x,z,u,v] of blocks)row(a,b,s,local(x,z),local(u,v))
 }
 
-// Lay out corner buildings in the transverse street's own axes. Use the
-// circuit's local height and keep a clear corridor along the racing line.
+// Reserve the racing surface and kerbs at BOTH ends of a transverse
+// street. Project nearby track samples onto its local X axis and subtract
+// their clearance intervals. A return bend can cut off the far end too.
+function streetSpan(path,origin,yaw,halfWidth,length){
+  const c=cos(yaw),s=sin(yaw),blocked=[]
+  // Samples are 2.65 m apart. This leaves over 9 m between samples.
+  const radius=9.35
+  for(const p of path){
+    const dx=p.x-origin.x,dz=p.z-origin.z
+    const lateral=Math.max(0,Math.abs(dx*s+dz*c)-halfWidth)
+    if(lateral>=radius)continue
+    const x=dx*c-dz*s,r=Math.sqrt(radius*radius-lateral*lateral)
+    if(x+r>0&&x-r<length)blocked.push([x-r,x+r])
+  }
+  let start=0
+  for(const [a,b] of blocked.sort((u,v)=>u[0]-v[0])){
+    if(a>start+3)return [start,a]
+    start=Math.max(start,b)
+  }
+  return [start,length]
+}
+
 // The street continues past the turn even when the circuit does not.
 function crossStreets(kit,terrain){
   for(const [d,x,z,u,v] of continuations){
@@ -102,9 +122,12 @@ function crossStreets(kit,terrain){
     const yaw=Math.atan2(south-sz,ex-east)
     const {part,pos}=frontage(kit,p,yaw)
     for(let i=12;i<=72;i+=12)terrain.push(pos(i,0,0))
-    part(37,-.63,0,74,1.1,10,0x535363)
+    const [start,end]=streetSpan(kit.path,p,yaw,7.05,74)
+    const mid=(start+end)/2
+    if(end<=start)continue
+    part(mid,-.63,0,end-start,1.1,10,0x535363)
     for(const s of [-1,1]){
-      part(37,-.61,s*6,74,1.2,2.1,0xc3b2a1)
+      part(mid,-.61,s*6,end-start,1.2,2.1,0xc3b2a1)
       for(let j=0;j<4;j++){
         const q=pos(14+j*17,0,s*13)
         if(!kit.clear(q,18))continue
@@ -133,24 +156,14 @@ function junctions(kit,terrain){
   for(const [d,s,k] of sideStreets){
     const a=at(d),narrow=houseFront(kit.profile,d)
     const yaw=a.h+Math.atan2(s,-k)
-    const {detail,pos}=frontage(kit,a,yaw)
+    const {part,detail,pos}=frontage(kit,a,yaw)
     for(let i=24;i<=64;i+=10)terrain.push(pos(i,0,0))
-    const start=(narrow?section(kit.profile,d).edge+.48:10.2)*Math.hypot(1,k)
-    // Shear the near edge to meet the kerb even at oblique junctions.
-    function pavement(z,width,y,color){
-      const g=new T.BoxGeometry(64-start,.72,width)
-      const vertices=g.attributes.position
-      for(let i=0;i<vertices.count;i++){
-        const offset=z+vertices.getZ(i)
-        const x=vertices.getX(i)<0?start-s*k*offset:64
-        vertices.setXYZ(i,x,vertices.getY(i)+y-.36,offset)
-      }
-      g.computeVertexNormals()
-      kit.add(g,color,a.x,a.y,a.z,0,yaw)
-    }
-    pavement(0,7.6,.04,0x535363)
+    const [start,end]=streetSpan(kit.path,a,yaw,5.325,64)
+    if(end<=start)continue
+    const mid=(start+end)/2
+    part(mid,-.32,0,end-start,.72,7.6,0x535363)
     for(const side of [-1,1]){
-      pavement(side*4.55,1.55,.09,0xd4b69d)
+      part(mid,-.27,side*4.55,end-start,.72,1.55,0xd4b69d)
       for(const x of [25,41,57]){
         const q=pos(x,0,side*10)
         if(!clear(q,21))continue
@@ -165,7 +178,7 @@ function junctions(kit,terrain){
         }
       }
     }
-    for(let i=-3;i<=3;i++)detail(start+3,.055,i,2,.03,.48,0xece7dd)
+    if(end-start>4)for(let i=-3;i<=3;i++)detail(start+3,.055,i,2,.03,.48,0xece7dd)
     // Bollards mark the closed course where there are no race barriers.
     if(narrow)for(let j=-3;j<=3;j+=1.5){
       const m=d+k*7.3+j,l=s*(section(kit.profile,m).edge+.53)
