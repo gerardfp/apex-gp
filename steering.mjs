@@ -102,6 +102,13 @@ export function frontOff(car,{sections,step,segments}){
   return true
 }
 
+export const pace=level=>level===0 ? .7 : 1
+export function playerSpeed(v,keys,grass,setup,level,dt,traction,gravity){
+  const scale=pace(level)
+  const max=topSpeed(setup)+(keys.boost?22:0)
+  const next=pedalSpeed(v/scale,keys,grass,max,dt,1,traction)
+  return scale*Math.sign(next)*Math.max(0,Math.abs(next)-Math.sign(next)*gravity*dt)
+}
 export function topSpeed(setup){
   return 78 + setup * 5
 }
@@ -115,10 +122,12 @@ export function gridPower(slot,count){
   return .985-.085*(slot-3)/(count-3)
 }
 export function rivalSpeed(v,setup,level,curve,grade,dt,power=1,traction=1,bank=0){
+  const scale=pace(level)
+  v/=scale
   const max=topSpeed(setup)*power
   const target=max/(1+curve*cornerPenalty[level]*[.87,1,1.15][setup]/(traction+Math.abs(bank)*.32))
   const next=v>target ? Math.max(target,v-42*dt*traction) : Math.min(target,pedalSpeed(v,throttle,false,max,dt,power,traction))
-  return Math.max(0,next-9.81*grade*dt)
+  return scale*Math.max(0,next-9.81*grade*dt)
 }
 export function crossLine(laps,before,after,length,time,dt,total=3){
   const line=(laps.length+1)*length

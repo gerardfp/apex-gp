@@ -1,3 +1,4 @@
+import {sample,pose,readGhost} from "./ghost.mjs"
 import {vallScenery} from "./vall.mjs"
 import vallProfile from "./vall.json"
 import {zandvoortScenery,hungaroringScenery,yasScenery} from "./venues.mjs"
@@ -37,7 +38,7 @@ import {height,terrainGrid} from "./relief.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
 import {racingLine,sideMirrors,rainfall,floodlights} from "./race-effects.mjs"
-import { contact, zandBank, readWheel, drive, locate, pedalSpeed, frontOff, roadEdges, kerbEdge, topSpeed, gridPower, rivalSpeed, crossLine } from "./steering.mjs"
+import { contact, zandBank, readWheel, drive, locate, pace, playerSpeed, frontOff, roadEdges, kerbEdge, topSpeed, gridPower, rivalSpeed, crossLine } from "./steering.mjs"
 import * as T from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 const $ = (s) => document.querySelector(s),
@@ -476,6 +477,12 @@ panel.onclick = (e) => {
       if (k === "color") updateCar()
     }
 }
+let trial=false,ghost,ghostCar,recording
+const ghostKey=i=>"apex.trial.v1."+[i,cfg.level,+cfg.night,+cfg.rain].join(".")
+function trialInfo(i){
+  const best=readGhost(ghostKey(i))
+  return best?"Fantasma · "+fmt(best.time):"Completa una vuelta para guardar tu fantasma"
+}
 let season, track, page=new URLSearchParams(location.search).get("circuit")==="la-vall"?8:0, calendar
 function preview(i){
  const points=layouts[i], xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
@@ -488,17 +495,19 @@ function chooseTrack(){
  const pages=9
  const ids=page===8?[44,3,0,1,2]:Array.from({length:5},(_,i)=>4+page*5+i)
  panel.innerHTML='<h1>Circuitos</h1><div class="row pagination"><button id="prev">❮</button><span>'+ (page===8?"Originales":"F1 · "+(1+5*page)+"–"+(5+5*page)+" de 40")+'</span><button id="more">❯</button></div>'+
- ids.map(i=>`<button id="t${i}" class="track">${preview(i)}<span>${tracks[i]}</span><small>${fmt(cfg.best[recordKey(i)])}</small></button>`).join("")+btn("back","‹ Volver","wide")
+ ids.map(i=>`<button id="t${i}" class="track">${preview(i)}<span>${tracks[i]}</span><small>${fmt(trial?readGhost(ghostKey(i))?.time:cfg.best[recordKey(i)])}</small></button>`).join("")+btn("back","‹ Volver","wide")
  ids.forEach(i=>$("#t"+i).onclick=()=>brief(i))
  $("#prev").onclick=()=>{page=(page+pages-1)%pages;chooseTrack()}
  $("#more").onclick=()=>{page=(page+1)%pages;chooseTrack()}
  $("#back").onclick=modes
 }
 function modes() {
+  trial=false
   let s = cfg.seasons[cfg.level]
-  panel.innerHTML = `<h1>Modo de juego</h1><label>${levels[cfg.level]}</label>${btn("quick", "Carrera rápida")}${btn("season", s ? "Continuar temporada" : "Temporada", "wide")}<p>${s ? "GP " + (s.round + 1) + "/5 · " + s.points[0] + " puntos" : "5 grandes premios por temporada"}</p>${btn("back", "‹ Garaje", "wide")}`
+  panel.innerHTML = `<h1>Modo de juego</h1><label>${levels[cfg.level]}</label>${btn("quick", "Carrera rápida")}${btn("trial","Contrarreloj","wide")}${btn("season", s ? "Continuar temporada" : "Temporada", "wide")}<p>${s ? "GP " + (s.round + 1) + "/5 · " + s.points[0] + " puntos" : ""}</p>${btn("back", "‹ Garaje", "wide")}`
   $("#back").onclick = garage
   $("#quick").onclick = chooseTrack
+  $("#trial").onclick=()=>{trial=true;chooseTrack()}
   $("#season").onclick = () => {
     season = true
     cfg.series??={}
@@ -513,7 +522,7 @@ function fmt(t) {
 }
 function recordKey(i){
   const n=season?3:cfg.rounds
-  return cfg.level+"-"+i+"-hills"+(n===3?"":"-"+n)
+  return (cfg.level===0?"easy70-":"")+cfg.level+"-"+i+"-hills"+(n===3?"":"-"+n)
 }
 function selector(key,label,min,max){
   return `<label>${label}<select id="${key}">${Array.from({length:max-min+1},(_,j)=>
@@ -523,23 +532,24 @@ function selector(key,label,min,max){
 function gradeAt(d,span=4){return (at(d+span).y-at(d-span).y)/(span*2)}
 function brief(i) {
   track = i
-  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 44 ? "5.442 m · Urbano extra · <a style='color:#9fe9d6' href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener'>© OpenStreetMap</a>" : i === 20 ? "4.259 m · Dunas, Tarzan y curvas peraltadas. " : i === 19 ? "4.381 m · Colinas y enlazadas de Mogyoród. " : i === 27 ? "5.281 m · Puerto y paso bajo el hotel. " : i === 25 ? "6.201 m · La esfera y la recta del Strip. " : i === 5 ? "5.474 m · IFEMA y La Monumental con peralte. " : i === 23 ? "5.514 m · Subida a la primera curva y torre de observación. " : i === 12 ? "5.278 m · Albert Park y curvas del lago. " : i === 13 ? "5.451 m · Espiral inicial y horquilla al final de la recta. " : i === 14 ? "5.412 m · Sakhir y torre del desierto. " : i === 11 ? "4.309 m · Eses de Senna y subida de Junção. " : i === 18 ? "4.318 m · Remus y curvas de la colina. " : i === 24 ? "4.304 m · Recta principal y Foro Sol. " : i === 22 ? "4.928 m · Marina Bay, puente Anderson y Singapore Flyer. " : i === 9 ? "5.807 m · Las eses, Degner y 130R. " : i === 10 ? "5.891 m · Copse, Maggotts, Becketts y Chapel. " : i === 15 ? "6.175 m · Corniche, curva 13 peraltada y paseo del mar Rojo. " : i === 21 ? "6.003 m · Casco antiguo, subida del castillo y recta del Caspio. " : i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p><button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button><div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
+  panel.innerHTML = `<h1>${tracks[i]}</h1><label>${trial?"Contrarreloj · 1 vuelta":season ? "GP " + (calendar.indexOf(i) + 1) + "/5" : "Carrera rápida"} · ${levels[cfg.level]}</label><p>${i === 44 ? "5.434 m · Urbano extra · <a style='color:#9fe9d6' href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener'>© OpenStreetMap</a>" : i === 20 ? "4.259 m · Dunas, Tarzan y curvas peraltadas. " : i === 19 ? "4.381 m · Colinas y enlazadas de Mogyoród. " : i === 27 ? "5.281 m · Puerto y paso bajo el hotel. " : i === 25 ? "6.201 m · La esfera y la recta del Strip. " : i === 5 ? "5.474 m · IFEMA y La Monumental con peralte. " : i === 23 ? "5.514 m · Subida a la primera curva y torre de observación. " : i === 12 ? "5.278 m · Albert Park y curvas del lago. " : i === 13 ? "5.451 m · Espiral inicial y horquilla al final de la recta. " : i === 14 ? "5.412 m · Sakhir y torre del desierto. " : i === 11 ? "4.309 m · Eses de Senna y subida de Junção. " : i === 18 ? "4.318 m · Remus y curvas de la colina. " : i === 24 ? "4.304 m · Recta principal y Foro Sol. " : i === 22 ? "4.928 m · Marina Bay, puente Anderson y Singapore Flyer. " : i === 9 ? "5.807 m · Las eses, Degner y 130R. " : i === 10 ? "5.891 m · Copse, Maggotts, Becketts y Chapel. " : i === 15 ? "6.175 m · Corniche, curva 13 peraltada y paseo del mar Rojo. " : i === 21 ? "6.003 m · Casco antiguo, subida del castillo y recta del Caspio. " : i === 7 ? "5.793 m · Rettifilo, Roggia, Ascari y Parabólica. " : i === 8 ? "7.004 m · Eau Rouge, Raidillon y Kemmel. " : i === 6 ? "3.337 m · Casino, túnel y puerto. " : i === 4 ? "4.657 m · 14 curvas. " : i === 3 ? "Dos horquillas, chicanes y una recta larga. " : ""}</p>${trial?`<p id="trialInfo">${trialInfo(i)}</p>`:'<button id="gridPreview">Pole · Fernando Alonso <span>Ver parrilla ›</span></button>'}<div class="conditions"><button id="night">☾ Noche</button><button id="wet">☂ Lluvia</button></div>${trial?"":season?"<label>6 pilotos · 3 vueltas</label>":`<div class="gridOptions">${selector("pilots","Pilotos",2,22)}${selector("rounds","Vueltas",1,99)}</div>`}${btn("start", "A pista")}${btn("back", "‹ Volver", "wide")}`
   for(const [key,id] of [["night","#night"],["rain","#wet"]]){
     const button=$(id)
     button.setAttribute("aria-pressed",cfg[key])
     button.onclick=()=>{
       cfg[key]=!cfg[key]
+      if(trial)$("#trialInfo").textContent=trialInfo(i)
       button.setAttribute("aria-pressed",cfg[key])
       save()
     }
   }
   $("#back").onclick = season?modes:chooseTrack
-  if(!season) for(const key of ["pilots","rounds"]) $("#"+key).onchange=e=>{
+  if(!trial&&!season) for(const key of ["pilots","rounds"]) $("#"+key).onchange=e=>{
     cfg[key]=Number(e.target.value)
     save()
   }
-  const lineup=()=>startingGrid(season?6:cfg.pilots,colors[cfg.color],cfg.alternate)
-  $("#gridPreview").onclick=()=>{
+  const lineup=()=>startingGrid(trial?1:season?6:cfg.pilots,colors[cfg.color],cfg.alternate)
+  if(!trial)$("#gridPreview").onclick=()=>{
     const [player,...others]=lineup()
     dlg.innerHTML='<h2>Parrilla de salida</h2><div class="gridList">'+[...others,player].map((driver,index)=>
       `<div style="border-color:${driver.color}"><b>${index+1}</b>${driver.name}<small>${driver.team}</small></div>`
@@ -548,7 +558,7 @@ function brief(i) {
     dlg.showModal()
   }
   $("#start").onclick = ()=>{
-    totalLaps=season?3:cfg.rounds
+    totalLaps=trial?1:season?3:cfg.rounds
     grid=lineup()
     if(grid.length===22){cfg.alternate=!cfg.alternate;save()}
     $("#fieldSize").textContent=grid.length
@@ -713,7 +723,7 @@ function circuit() {
   wallMesh=custom?.walls
   traction=cfg.rain ? .78 : 1
   const fixtures=[]
-  guide=racingLine(at,point,length,n,topSpeed(cfg.setup),[34,31,28][cfg.setup]*traction,profile?d=>section(profile,d).edge:null)
+  guide=racingLine(at,point,length,n,topSpeed(cfg.setup)*pace(cfg.level),[34,31,28][cfg.setup]*traction*pace(cfg.level),profile?d=>section(profile,d).edge:null)
   aids()
   if(monaco){
     monacoScenery({box,add,at,point,path,length})
@@ -1016,7 +1026,7 @@ function raceOrder(){
   return [me,...rivals].sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.d-a.d)
 }
 function updateTower(){
-  if(time<towerTime)return
+  if(trial||time<towerTime)return
   towerTime=time+.15
   const order=raceOrder(), rank=order.indexOf(me)
   $("#rank").textContent=(rank+1)+"º"
@@ -1034,8 +1044,23 @@ function resetGrid(){
   neutral=null
   tilt=0
   paused=false
-  me={d:-6-4*rivals.length,k:100,m:model,id:0,roll:0}
-  positionCar(rivals.length%2?2.6:-2.6)
+  me={d:trial?0:-6-4*rivals.length,k:100,m:model,id:0,roll:0}
+  positionCar(trial?0:rivals.length%2?2.6:-2.6)
+  play.classList.toggle("trial",trial)
+  if(trial){
+    recording=[]
+    sample(recording,0,me)
+    ghost=readGhost(ghostKey(track))
+    $("#tower").textContent=ghost?"MEJOR  "+fmt(ghost.time):"PRIMER INTENTO"
+    if(ghost&&!ghostCar){
+      ghostCar=car(0x54faff,false)
+      ghostCar.material.transparent=true
+      ghostCar.material.depthWrite=false
+      ghostCar.material.emissive.setHex(0x135c66)
+      ghostCar.children[0].visible=false
+      scene.add(ghostCar)
+    }
+  }
   rivals.forEach((r,i)=>Object.assign(r,driverStyle(),{d:-5-i*4,l:i%2?2.6:-2.6,speed:0,touching:false}))
   for(const car of [me,...rivals])initTiming(car,totalLaps*length)
   $("#split").textContent=""
@@ -1098,12 +1123,9 @@ function update(dt) {
   const steer = keys.left ? -1 : keys.right ? 1 : tilt
   const boosting = keys.boost && me.k > 0 && !keys.brake && me.speed>=0
   me.k = clamp(me.k + dt * (boosting ? -27 : keys.brake && me.speed>0 ? 13 : 1.6), 0, 100)
-  const max = topSpeed(cfg.setup) + (boosting ? 22 : 0)
-  me.speed=pedalSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},frontOff(me,roadMesh),max,dt,1,traction)
-  if(me.speed!==0){
-    const gravity=9.81*gradeAt(me.d)*cos(me.h-at(me.d).h)
-    me.speed=Math.sign(me.speed)*Math.max(0,Math.abs(me.speed)-Math.sign(me.speed)*gravity*dt)
-  }
+  const gravity=9.81*gradeAt(me.d)*cos(me.h-at(me.d).h)
+  me.speed=playerSpeed(me.speed,{gas:keys.gas,brake:keys.brake,boost:boosting},
+    frontOff(me,roadMesh),cfg.setup,cfg.level,dt,traction,gravity)
   me.profile=cfg.sens
   const {x,z,h,l,d}=me
   drive(me,steer,cfg.setup,dt,traction,bank)
@@ -1115,6 +1137,7 @@ function update(dt) {
   me.roll=(me.roll+me.speed*dt/.39)%(2*PI)
   recordPassage(me,d,time,dt)
   crossLine(me.laps,d,me.d,length,time,dt,totalLaps)
+  if(trial&&!me.laps.length)sample(recording,time,me)
   // Use current race order on the narrow approach, even after an overtake.
   const traffic=track===21?rivals.slice().sort((a,b)=>b.d-a.d):rivals
   let previousRival
@@ -1173,6 +1196,7 @@ function frame(now) {
   else
     while (dt > 0) {
       update(Math.min(dt, 0.016))
+      if(me.laps.length===totalLaps)break
       dt -= 0.016
     }
   for (let r of [me, ...rivals]) {
@@ -1191,6 +1215,13 @@ function frame(now) {
       r.m.position.copy(point(p, r.l))
       r.m.rotation.y = p.h-Math.atan2(r.lateral,Math.max(14,r.speed))
     }
+  }
+  if(trial&&ghost){
+    const g=pose(ghost.frames,time),p=at(g.d)
+    ghostCar.position.set(g.x,p.y+p.bank*g.l,g.z)
+    ghostCar.rotation.set(Math.atan(p.bank),g.h,-Math.atan(gradeAt(g.d)),"YXZ")
+    ghostCar.material.opacity=.46*clamp((Math.hypot(me.x-g.x,me.z-g.z)-1)/4,0,1)
+    ghostCar.visible=time<ghost.time && ghostCar.material.opacity>0
   }
   if(cfg.cockpit){
     onboardCar.position.copy(model.position)
@@ -1294,6 +1325,24 @@ function finishRace() {
   stop()
   time=me.laps.at(-1).end
   me.finish=time
+  if(trial){
+    const best=readGhost(ghostKey(track))
+    const improved=!best||time<best.time
+    let note="Récord · "+fmt(best?.time)
+    if(improved){
+      sample(recording,time,me,true)
+      try{
+        localStorage.setItem(ghostKey(track),JSON.stringify({time,frames:recording}))
+        note="Fantasma guardado en este dispositivo"
+      }catch{note="No se pudo guardar el fantasma. Comprueba el espacio disponible."}
+    }
+    dlg.innerHTML="<h2>"+(improved?"Nuevo récord":"Contrarreloj")+"</h2>"+tracks[track]+" · "+fmt(time)+
+      "<p>"+note+"</p>"+btn("retry","Otra vuelta")+btn("exit","Circuitos","wide")
+    $("#retry").onclick=()=>{dlg.close();enterFullscreen();resetGrid()}
+    $("#exit").onclick=()=>{home();chooseTrack()}
+    dlg.showModal()
+    return
+  }
   let order = raceOrder(),
     rank = order.indexOf(me) + 1,
     key = recordKey(track)
@@ -1355,6 +1404,8 @@ function home() {
   crowdAudio?.dispose()
   crowdAudio=null
   animateCrowd=null
+  if(ghostCar)dispose(ghostCar)
+  ghostCar=ghost=recording=null
   dispose(world)
   rivals.forEach((r) => dispose(r.m))
   model.position.set(0, 0, 0)

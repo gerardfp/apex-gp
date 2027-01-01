@@ -4,6 +4,10 @@
 
 Carreras low poly en WebGL para tablet. Sujeta el dispositivo en horizontal y gira como un volante. Pulsa el freno en parado para retroceder. En ordenador usa las flechas o WASD. W acelera, S frena o da marcha atrás, A gira a la izquierda y D a la derecha. La barra espaciadora activa el KERS. El progreso se guarda en el navegador.
 
+En Fácil, la aceleración y la velocidad punta son el 70 % de las habituales para toda la parrilla. Los tiempos de carrera anteriores de ese nivel se conservan aparte.
+
+En Contrarreloj sales desde parado y completas una vuelta. Tu mejor vuelta se guarda en el navegador por circuito, dificultad, lluvia y horario. Pulsa «Otra vuelta» para competir contra su fantasma, que se desvanece cuando coincide contigo y nunca colisiona.
+
 ## Desarrollo
 
 Con Node.js 22, ejecuta `npm ci`, `npm run build` y `npm start`. Abre http://localhost:8080. Para usar los sensores desde otro dispositivo, utiliza HTTPS.
@@ -98,6 +102,8 @@ Para ajustar pianos, muros y referencias de frenada usa `npm run editor -- zandv
 ![Trazado de La Vall d’Uixó](vall.svg)
 
 [Acceso a la página de circuitos originales](https://gerardfp.github.io/apex-gp/?circuit=la-vall). Elige Carrera rápida y La Vall d’Uixó. Desde la primera página de F1 también se llega pulsando una vez la flecha izquierda.
+
+Las 57 bocacalles de `vall-streets.mjs` se han adaptado de la red de [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores de OpenStreetMap, ODbL 1.0). La posición y orientación se aproximan sobre el trazado del juego. Las fachadas son interpretaciones low poly.
 
 Vuelta ficticia de 5.434 m por Sud-oest, Fondeguilla, Sant Josep, Guzmán el Bueno, Mestre Chapí, Blasco Ibáñez, Xacó, Segorbe, Andalusia, Cor de Jesús y Jaume I. Hay cruces redondeados, calles ensanchadas, sentidos adaptados y una horquilla de competición. Los edificios y los monumentos son interpretaciones low poly inspiradas en el [Camí de l’Aigua](https://turismolavallduixo.com/es/cami-de-laigua/) y el [campanario de l’Assumpció](https://campaners.com/php/campanar.php?numer=254).
 

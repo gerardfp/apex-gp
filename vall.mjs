@@ -1,5 +1,6 @@
 import * as T from "three"
-import {houseFront} from "./trackside.mjs"
+import {streets as sideStreets,opening} from "./vall-streets.mjs"
+import {houseFront,section} from "./trackside.mjs"
 import {venue} from "./venues.mjs"
 
 const stone=0xe0b57c,cream=0xffedcd,tile=0xbe5033,teal=0x007967,blue=0x1758a6
@@ -27,10 +28,11 @@ function streetHouses(kit){
     let n=side*5
     for(let i=0;i<segments.length;i++){
       const d=(i+.5)*step
-      if(!houseFront(kit.profile,d))continue
+      if(!houseFront(kit.profile,d)||opening(d,side?1:-1,7.3))continue
       const p=segments[i][side].p
       let q=segments[i][side].q
       for(let j=1;j<3+n%2&&houseFront(kit.profile,d+j*step);j++){
+        if(opening(d+j*step,side?1:-1,7.3))break
         const end=segments[i+1][side].q
         const dx=end.x-p.x,dz=end.z-p.z
         const error=Math.abs(dx*(q.z-p.z)-dz*(q.x-p.x))/Math.hypot(dx,dz)
@@ -66,6 +68,54 @@ function streetHouses(kit){
   }
 }
 
+// Lay out corner buildings in the transverse street's own axes. Use the
+// circuit's local height and keep a clear corridor along the racing line.
+function junctions(kit){
+  const {at,point,block,clear}=kit
+  for(const [d,s,k] of sideStreets){
+    const a=at(d),narrow=houseFront(kit.profile,d)
+    const yaw=a.h+Math.atan2(s,-k)
+    const {detail,pos}=frontage(kit,a,yaw)
+    const start=(narrow?section(kit.profile,d).edge+.48:10.2)*Math.hypot(1,k)
+    // Shear the near edge to meet the kerb even at oblique junctions.
+    function pavement(z,width,y,color){
+      const g=new T.BoxGeometry(64-start,.72,width)
+      const vertices=g.attributes.position
+      for(let i=0;i<vertices.count;i++){
+        const offset=z+vertices.getZ(i)
+        const x=vertices.getX(i)<0?start-s*k*offset:64
+        vertices.setXYZ(i,x,vertices.getY(i)+y-.36,offset)
+      }
+      g.computeVertexNormals()
+      kit.add(g,color,a.x,a.y,a.z,0,yaw)
+    }
+    pavement(0,7.6,.04,0x535363)
+    for(const side of [-1,1]){
+      pavement(side*4.55,1.55,.09,0xd4b69d)
+      for(const x of [25,41,57]){
+        const q=pos(x,0,side*10)
+        if(!clear(q,21))continue
+        const row=frontage(kit,q,yaw+(side>0?PI:0))
+        const h=7+3*((d+x+side)%3)
+        row.part(0,h/2-2,0,16,h+4,9,[cream,0xe29d74,0xc0d0d5,0xf5c587][(d+Math.ceil(x/8)+side)%4])
+        row.detail(0,h,0,16.3,.4,9.5,tile)
+        row.detail(0,1.28,4.59,6,2.7,.2,0x615753)
+        for(let y=4.8;y<h;y+=3){
+          for(const u of [-5,0,5])row.detail(u,y,4.59,2.2,1.9,.2,0x384a57)
+          row.detail(0,y-1.1,4.8,15.9,.22,.78,cream)
+        }
+      }
+    }
+    for(let i=-3;i<=3;i++)detail(start+3,.055,i,2,.03,.48,0xece7dd)
+    // Bollards mark the closed course where there are no race barriers.
+    if(narrow)for(let j=-3;j<=3;j+=1.5){
+      const m=d+k*7.3+j,l=s*(section(kit.profile,m).edge+.53)
+      block(m,l,.42,.18,1.04,.18,0x323845)
+      block(m,l,.8,.2,.13,.2,0xffd351)
+    }
+  }
+}
+
 function houses(kit){
   const {at,point,clear,night}=kit
   const plaster=[0xfff3db,0xd18c60,0xecc379,0xf4debc,0xc0d9e8,0xfffcf4,0xe3aa93]
@@ -86,6 +136,7 @@ function houses(kit){
           inRange(2670,3200)||inRange(4062,4372)))continue
       if(s<0&&(inRange(1180,1330)||inRange(1970,2060)||inRange(2750,3170)||inRange(3200,3260)))continue
       const a=at(mid),offset=paseo&&s<0?33:avenue?20:17.2
+      if(opening(mid,s,offset,w/2-.6))continue
       const p=point(a,s*offset)
       if(!clear(p,Math.hypot(w/2,6.65)+8.15))continue
       const {part,detail}=frontage(kit,p,a.h+(s<0?PI:0))
@@ -155,6 +206,7 @@ function streets({at,point,block,light,clear,box,add,trees}){
   }
   // Lower blocks behind the first row keep the town visible at junctions.
   for(let d=1500;d<5162;d+=32)for(const s of [-1,1]){
+    if(opening(d,s,49,15))continue
     if(d>4882&&d<5012)continue
     if(s===1&&(d<1750||d>3992&&d<4492||d>4642&&d<4902))continue
     if(!clear(point(at(d),s*49),36))continue
@@ -165,6 +217,7 @@ function streets({at,point,block,light,clear,box,add,trees}){
   }
   // Lower roofline beneath the bell tower, leaving an open view from Cor de Jesús.
   for(let d=4032;d<4482;d+=19){
+    if(opening(d,1,38,9))continue
     const h=7+2*sin(d)
     block(d,38,h/2-2,19,h+4,16,stucco[d%6])
     block(d,38,h,19.5,.7,17,tile)
@@ -313,8 +366,8 @@ function centre(kit){
   }
   for(let i=0;i<8;i++){
     const x=117-i*14
-    building(x,25-x*.133,PI+.132,4684+14*i,14,3+i%3,i)
-    building(x,-34-x*.133,.132,4684+14*i,14,i>=6?2:2+(i*2)%3,i+4)
+    if(!opening(4684+14*i,-1,25,5))building(x,25-x*.133,PI+.132,4684+14*i,14,3+i%3,i)
+    if(!opening(4684+14*i,1,34,5))building(x,-34-x*.133,.132,4684+14*i,14,i>=6?2:2+(i*2)%3,i+4)
   }
   // Chamfered corner on the inside, opposite the fountain.
   building(2,31,-2.36,4820,14,3,7)
@@ -470,6 +523,7 @@ export function vallScenery(ctx){
     d>=4892&&d<5011?0xfffdf4:d>3480&&d<3772?0xa9d3dc:Math.floor(d/42)%4?0xe7ded2:teal,
     d=>d<460||d>3782?0xd39b83:0xb8aa98,
     kit=>{
+      junctions(kit)
       neighbourhoods(kit)
       houses(kit)
       streetHouses(kit)
@@ -495,7 +549,7 @@ function neighbourhoods(kit){
   }
   function tree(d,l,r=2.3,planter=false){
     const p=point(at(d),l)
-    if(!clear(p,11.8))return
+    if(opening(d,Math.sign(l),Math.abs(l),1)||!clear(p,11.8))return
     const h=r+3.1+.36*sin(d)
     if(planter)add(new T.CylinderGeometry(1.95,1.53,.85,8),0xb8966e,p.x,p.y+.4,p.z)
     block(d,l,h/2-1,.46,h+2,.45,0x714931)
@@ -504,7 +558,7 @@ function neighbourhoods(kit){
   }
   function lamp(d,l,twin=false){
     const s=Math.sign(l),h=twin?5.3:7
-    if(!clear(point(at(d),l),11.5))return
+    if(opening(d,s,Math.abs(l))||!clear(point(at(d),l),11.5))return
     block(d,l,h/2-.4,.16,h+1,.16,iron)
     block(d,l,h,twin?2.45:.2,.16,twin?.19:2,iron)
     for(const x of twin?[-1,1]:[0]){
@@ -564,6 +618,7 @@ function neighbourhoods(kit){
   for(let d=1360;d<1500;d+=22)lamp(d,-11.8,true)
   // Garden on Blasco Ibáñez between the two rows of houses.
   for(let d=2196;d<2275;d+=4){
+    if(opening(d+2,1,12.6,1))continue
     wall(d,4,12.6,1.8,6,.58,white)
     if(d%16===4){
       const p=point(at(d),17)
@@ -592,6 +647,7 @@ function neighbourhoods(kit){
   }
   // Andalusia, with a painted blue hillside motif and a line of small trees.
   for(let d=3480;d<3772;d+=4){
+    if(opening(d+2,-1,15,1))continue
     wall(d,4,-15,1.1,5,.62,white)
     const y=1.8+.73*sin(d/11)
     block(d,-14.6,y,4.4,.72,.24,d%12===0?0x458995:0x50709e,-.07*cos(d/11),true)
