@@ -51,8 +51,6 @@ const $ = (s) => document.querySelector(s),
   play = $("section"),
 
   msg = $("center")
-// Temporary guessing game. Keep the local editor and original profile intact.
-const mysteryTrack=typeof EDIT_TRACK==="undefined"
 const colors = [
     "#ff2537",
     "#ff891d",
@@ -63,7 +61,7 @@ const colors = [
     "#ffffff",
   ],
   levels = ["Fácil", "Intermedio", "Profesional", "Mateo"],
-  tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name),mysteryTrack?"Motorhome":"La Vall d’Uixó"]
+  tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name),"La Vall d’Uixó"]
 let grid, totalLaps
 let cfg = {
   pilots: 6, rounds: 3,
@@ -640,7 +638,7 @@ let roadMesh,frameId,wallMesh,activeProfile
 let streetPlan
 const environments={
   6:[monacoProfile,monacoStreet],
-  44:[mysteryTrack?{...vallProfile,hideNames:true}:vallProfile,vallScenery],
+  44:[vallProfile,vallScenery],
   20:[zandvoortProfile,zandvoortScenery],19:[hungaroringProfile,hungaroringScenery],27:[yasProfile,yasScenery],
   25:[vegasProfile,vegasScenery],5:[madridProfile,madridScenery],23:[austinProfile,austinScenery],
   12:[melbourneProfile,melbourneScenery],13:[shanghaiProfile,shanghaiScenery],14:[bahrainProfile,bahrainScenery],
