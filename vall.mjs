@@ -171,7 +171,6 @@ function streets({at,point,block,light,clear,box,add,trees}){
     block(d,29.9,4,13,1.8,.4,0x405566)
   }
 
-  trees(4710,4890,-1,22)
   trees(1340,1480,-1,23)
   // Layer the banks of Aigualit with coarse bushes behind the masonry.
   for(let d=1230;d<1650;d+=9){
@@ -275,6 +274,57 @@ function churches({at,point,add,box}){
   }
 }
 
+// The blocks around Plaça de la Pau follow the street grid rather than
+// the racing arc. Keep the forecourt open in front of the clock tower.
+function centre(kit){
+  const origin=kit.at(4810)
+  const stucco=[0xf1ba87,0xffefd6,0xc97958,0xffda92,0xacc5c8,0xe89c7c]
+  const iron=0x323d48
+  function building(x,z,yaw,d,w,floors,i){
+    const p=new T.Vector3(origin.x+x,kit.at(d).y,origin.z+z)
+    const {part,detail}=frontage(kit,p,yaw)
+    const h=4+3.1*floors,trim=i%3?0xffefd9:0xe5d1b3
+    const awning=[teal,0xab3437,0x244878,0xc67928][i%4]
+    part(0,h/2-2,0,w,h+4,13,stucco[i%6])
+    part(0,h,0,w+.34,.42,13.65,trim)
+    part(0,h+.39,0,w,.4,13,tile)
+    if(i%2)part(w*.2,h+1.38,-1,w*.38,2.1,6,cream)
+    // Glazed shopfronts and projecting fabric canopies.
+    detail(0,1.58,6.54,w-.6,3.55,.14,0x263e48)
+    for(let k=-2;k<=2;k++)detail(k*w*.23,1.54,6.69,.28,3.85,.35,trim)
+    detail(0,3.46,7.23,w-.6,.18,1.6,awning)
+    detail(0,3.23,7.96,w-.6,.42,.12,awning)
+    for(let j=0;j<floors;j++){
+      const y=5.52+3.1*j
+      for(const k of [-1,0,1]){
+        const u=k*w*.303
+        detail(u,y,6.57,2.32,2.42,.18,trim)
+        detail(u,y,6.71,2,2.18,.14,(i+j+k)%5?0x354956:0xc2b09a)
+        detail(u,y,6.81,.1,2.18,.09,trim)
+      }
+      const span=i%3===0?w*.46:w-.35
+      detail(0,y-1.22,7,span,.22,1.32,trim)
+      detail(0,y-.38,7.59,span,.1,.1,iron)
+      for(let k=-2;k<=2;k++)detail(k*span*.24,y-.8,7.59,.08,.84,.08,iron)
+    }
+    // Side windows remain visible looking along the street.
+    for(const s of [-1,1])for(let j=0;j<floors;j++)
+      for(const u of [-4,0,4])detail(s*(w/2+.03),5.5+j*3.1,u,.1,1.93,1.68,iron)
+  }
+  for(let i=0;i<8;i++){
+    const x=117-i*14
+    building(x,25-x*.133,PI+.132,4692+14*i,14,3+i%3,i)
+    building(x,-34-x*.133,.132,4692+14*i,14,i>=6?2:2+(i*2)%3,i+4)
+  }
+  // Chamfered corner on the inside, opposite the fountain.
+  building(2,31,-2.36,4828,14,3,7)
+  for(let i=0;i<2;i++)building(-7,48+i*15,-PI/2,4871+i*15,15,4-i,8+i)
+  // West side facing Cor de Jesús, with a gap for the side street.
+  building(-41,-25,1.04,4818,18,3,5)
+  building(-66,78,PI/2,4899,23,2,8)
+  for(let i=0;i<6;i++)building(-61,-11+14*i,PI/2,4835+10*i,14,[3,4,5,4,3,3][i],i+1)
+}
+
 function town(kit){
   const {at,point,box,add}=kit
   const p=point(at(4810),39),yaw=.72
@@ -345,7 +395,7 @@ function town(kit){
       row.detail(0,j-1.1,6.4,16,.22,1,cream)
     }
   }
-  for(const d of [4695,4713,4875,4891]) {
+  for(const d of [4695,4713]) {
     const q=point(at(d),21)
     box(q.x,q.y+2,q.z,.55,7,.55,0x62412d)
     add(new T.DodecahedronGeometry(4.5),0x4b823c,q.x,q.y+7,q.z)
@@ -428,6 +478,7 @@ export function vallScenery(ctx){
       aqueduct(kit)
       churches(kit)
       town(kit)
+      centre(kit)
     })
 }
 
@@ -562,6 +613,7 @@ function neighbourhoods(kit){
   for(let i=0;i<7;i++)block(3900,16.75,6+i*.7,36,.24,.62,0x626e76)
   sign(3900,16.1,4.45,14,1.8,"BIBLIOTECA","#00785c",-PI/2)
   for(const s of [-1,1]){
+    if(s<0)for(let d=4710;d<4800;d+=26)tree(d,-14.5,2.4)
     for(let d=3920;d<4700;d+=16)tree(d,12.5*s,2.25)
     for(let d=5020;d<5110;d+=15)tree(d,12.8*s,3.2)
     for(let d=2250;d<5110;d+=48)if(!houseFront(kit.profile,d))lamp(d,12*s)
