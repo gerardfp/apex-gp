@@ -4,7 +4,7 @@
 
 Carreras low poly en WebGL para tablet. Sujeta el dispositivo en horizontal y gira como un volante. Pulsa el freno en parado para retroceder. En ordenador usa las flechas o WASD. W acelera, S frena o da marcha atrás, A gira a la izquierda y D a la derecha. La barra espaciadora activa el KERS. El progreso se guarda en el navegador.
 
-En Fácil, la aceleración y la velocidad punta son el 70 % de las habituales para toda la parrilla. Los tiempos de carrera anteriores de ese nivel se conservan aparte.
+En Fácil, tu velocidad punta y la aceleración de toda la parrilla son el 70 % de las habituales. Los rivales tienen un 7 % extra de velocidad objetivo sobre esa base en rectas y curvas. Los tiempos de carrera anteriores de ese nivel se conservan aparte.
 
 En Contrarreloj sales desde parado y completas una vuelta. Tu mejor vuelta se guarda en el navegador por circuito, dificultad, lluvia y horario. Pulsa «Otra vuelta» para competir contra su fantasma, que se desvanece cuando coincide contigo y nunca colisiona.
 

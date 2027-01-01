@@ -1,3 +1,4 @@
+import {instruments,paintDashboard,towerStart} from "./dashboard.mjs"
 import {sample,pose,readGhost} from "./ghost.mjs"
 import {vallScenery} from "./vall.mjs"
 import vallProfile from "./vall.json"
@@ -353,13 +354,8 @@ function car(c, detail = true, onboard=false) {
 function makeWheel(){
   const {box,add,finish}=builder()
   box(0,0,0,.062,.17,.35,0x101324)
-  box(.033,.014,0,.012,.099,.156,0x394966)
-  box(.041,.014,0,.008,.084,.144,0x081326)
-  for(let i=-6;i<=6;i++)
-    box(.036,.077,i*.02,.009,.012,.012,i<0?0x00ff99:i<4?0xff492b:0x56bfff)
+  box(.036,.012,0,.022,.159,.299,0x151925)
   for(const s of [-1,1]){
-    box(.047,.021,s*.05,.01,.006,.029,0x00f6ff)
-    box(.047,-.006,s*.05,.01,.005,.033,0xffd12b)
     box(0,0,s*.175,.079,.193,.05,black)
     for(let j=0;j<3;j++)
       add(new T.CylinderGeometry(.013,.013,.012,8),[0xff3131,0x00d7fa,0xffe733][j],.039,.042-j*.044,s*.119,PI/2)
@@ -372,19 +368,23 @@ function makeWheel(){
     add(new T.SphereGeometry(1,8,6).scale(.031,.047,.021),white,.065,.028,s*.155,.36)
   }
   const wheel=finish()
-  // Seven-segment gear indicator, shared unlit material.
-  const led = new T.MeshBasicMaterial({color:0xffffff})
-  for (const [y,z] of [[1,0],[.5,-1],[-.5,-1],[-1,0],[-.5,1],[.5,1],[0,0]]){
-    const segment=new T.Mesh(new T.BoxGeometry(.004,z?.004:.021,z?.022:.004),led)
-    segment.position.set(.049,.014+y*.027,z*.012)
-    wheel.add(segment)
-  }
+  const map=new T.CanvasTexture($("#dash"))
+  map.colorSpace=T.SRGBColorSpace
+  map.generateMipmaps=false
+  map.minFilter=T.LinearFilter
+  const screen=new T.Mesh(new T.PlaneGeometry(.276,.138),
+    new T.MeshBasicMaterial({map,toneMapped:false}))
+  screen.rotation.y=PI/2
+  screen.position.set(.051,.012,0)
+  wheel.add(screen)
+  wheel.userData.texture=map
   wheel.position.set(-.238,.803,0)
   return wheel
 }
 const haloTarget=new T.Vector3()
 let onboardCar, steeringWheel, mirrors
 function cameraMode(){
+  $("#dash").hidden=cfg.cockpit
   model.visible=!cfg.cockpit
   onboardCar.visible=cfg.cockpit
   $("#mirrorToggle").hidden=!cfg.cockpit
@@ -561,7 +561,6 @@ function brief(i) {
     totalLaps=trial?1:season?3:cfg.rounds
     grid=lineup()
     if(grid.length===22){cfg.alternate=!cfg.alternate;save()}
-    $("#fieldSize").textContent=grid.length
     start()
   }
 }
@@ -1029,9 +1028,9 @@ function updateTower(){
   if(trial||time<towerTime)return
   towerTime=time+.15
   const order=raceOrder(), rank=order.indexOf(me)
-  $("#rank").textContent=(rank+1)+"º"
-  $("#tower").innerHTML=order.map((r,i)=>{
-    if(i && Math.abs(i-rank)>1)return ""
+  const first=towerStart(rank,order.length)
+  $("#positions").innerHTML=order.map((r,i)=>{
+    if(i && (i<first||i>=first+5))return ""
     const lastLap=r.laps.at(-1)
     const delta=i ? gapLabel(interval(order[i-1],r,time)) : lastLap ? fmt(lastLap.duration) : "Líder"
     return `<div class="${r===me?"mine":""}"><b>${i+1}</b><strong style="border-color:${grid[r.id].color}">${grid[r.id].code}</strong><span>${delta}</span></div>`
@@ -1051,7 +1050,7 @@ function resetGrid(){
     recording=[]
     sample(recording,0,me)
     ghost=readGhost(ghostKey(track))
-    $("#tower").textContent=ghost?"MEJOR  "+fmt(ghost.time):"PRIMER INTENTO"
+    $("#positions").textContent=ghost?"MEJOR  "+fmt(ghost.time):"PRIMER INTENTO"
     if(ghost&&!ghostCar){
       ghostCar=car(0x54faff,false)
       ghostCar.material.transparent=true
@@ -1231,9 +1230,6 @@ function frame(now) {
       tyre.rotation.z=me.roll
     }
     steeringWheel.rotation.x=-me.wheel*1.05
-    const gear=Math.min(8,1+Math.floor(Math.abs(me.speed)/11))
-    const mask=[0,6,91,79,102,109,125,7,127][gear]
-    steeringWheel.children.forEach((segment,i)=>segment.visible=!!(mask&(1<<i)))
     const grade=gradeAt(me.d,8)*cos(me.h-at(me.d).h)
     // Mount the camera rigidly to the halo through compression and crests.
     if(!at(me.d).bank)onboardCar.rotation.z=-Math.atan(grade)
@@ -1251,10 +1247,16 @@ function frame(now) {
   $("#lap").textContent=Math.min(totalLaps,me.laps.length+1)+"/"+totalLaps
   const previous=me.laps.at(-1)
   $("#timer").textContent=fmt(time-(previous?.end??0))
-  $("#split").hidden=!previous || time-previous.end>6
+  $("#split").hidden=!previous
   if(previous) $("#split").textContent="V"+me.laps.length+" · "+fmt(previous.duration)
   updateTower()
-  $("#speed").textContent=(me.speed<0?"R ":"")+Math.round(Math.abs(me.speed)*3.6)
+  const display=steeringWheel.userData
+  const data=instruments(me.speed,topSpeed(cfg.setup)*pace(cfg.level))
+  if(data.kmh!==display.last?.kmh||data.gear!==display.last?.gear||data.lights!==display.last?.lights){
+    paintDashboard($("#dash"),data)
+    display.texture.needsUpdate=true
+    display.last=data
+  }
   msg.textContent=count>0?Math.ceil(count):time<.8?"¡YA!":""
   $("#boost").style.setProperty("--k", me.k + "%")
   if (osc) {

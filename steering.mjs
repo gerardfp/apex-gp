@@ -124,7 +124,8 @@ export function gridPower(slot,count){
 export function rivalSpeed(v,setup,level,curve,grade,dt,power=1,traction=1,bank=0){
   const scale=pace(level)
   v/=scale
-  const max=topSpeed(setup)*power
+  // Raise the target speed without changing launch acceleration.
+  const max=topSpeed(setup)*power*(level===0 ? 1.07 : 1)
   const target=max/(1+curve*cornerPenalty[level]*[.87,1,1.15][setup]/(traction+Math.abs(bank)*.32))
   const next=v>target ? Math.max(target,v-42*dt*traction) : Math.min(target,pedalSpeed(v,throttle,false,max,dt,power,traction))
   return scale*Math.max(0,next-9.81*grade*dt)

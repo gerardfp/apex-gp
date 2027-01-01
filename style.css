@@ -313,15 +313,16 @@ center {
 }
 @media(max-width:700px){#map{top:calc(5% + 48px);right:3%}}
 
-#hud{display:flex;justify-content:space-between;position:absolute;top:3%;left:4%;right:calc(5% + 50px);font:clamp(18px,4.2vh,42px)/1.1 race;text-shadow:0 2px 4px #0b102b,0 0 8px #08102b99;pointer-events:none}
-#hud div:last-child{text-align:right}
+#hud{position:absolute;top:3%;right:calc(4% + 56px);text-align:right;font:clamp(18px,4.7vh,46px)/1 race;text-shadow:0 2px 4px #0b102b,0 0 8px #08102b99;pointer-events:none}
+#split{display:block;color:var(--y);font-size:.77em;margin-top:.17em}
+#split[hidden]{display:none}
+#dash{inset:auto auto 3% 50%;transform:translateX(-50%);width:min(27vw,24vh);height:auto;border-radius:6%;pointer-events:none}
 #map{top:max(14%,calc(4% + 54px));right:3%;height:16vh;width:19vw}
 
 .pedal{border-color:color-mix(in srgb,currentColor 65%,transparent)}
 #gas{border-color:#57ffbfaa}
 #brake{border-color:#ff575caa}
 .pedal:active{background:#ffde3277;color:white}
-#split{position:absolute;top:3%;left:50%;transform:translateX(-50%);border-radius:.5em;background:#11182bdd;color:var(--y);font:4vh race;padding:.22em .75em;pointer-events:none}
 .splits{display:flex;justify-content:space-around;gap:.45em;font-size:.86em;margin-top:1em}
 dialog:has(#restart){font-size:min(2.25vh,18px);padding:1.55em}
 dialog:has(#restart) button{margin-top:.65em;min-height:2.55em}
@@ -332,10 +333,11 @@ dialog:has(#pauseFull:not([hidden])){font-size:min(2.05vh,18px)}
 .gridOptions{display:flex;gap:1em}
 .gridOptions label{flex:1}
 .gridOptions select{display:block;width:100%;margin-top:.3em;padding:.35em .6em;border:1px solid #ffffff50;border-radius:.45em;background:#222d48;color:white;font:1.55em race}
-#tower{position:absolute;top:16%;left:4%;font:bold clamp(11px,2.7vh,24px) bar,sans-serif;font-variant-numeric:tabular-nums;background:#090c1dc4;border-top:.2em solid #ef253b;border-radius:.35em;overflow:hidden;pointer-events:none}
-#tower div{display:flex;align-items:center;height:1.95em;border-bottom:1px solid #ffffff24}
+#tower{position:absolute;top:3%;left:4%;font:bold min(2.85vh,24px) bar,sans-serif;font-variant-numeric:tabular-nums;background:#090c1dc4;border-top:.2em solid #ef253b;border-radius:.35em;overflow:hidden;pointer-events:none}
+#tower h2{font:1.55em/1.5 race;text-align:center;margin:0;background:#0b1022bd}
+#positions div{display:flex;align-items:center;height:1.95em;border-bottom:1px solid #ffffff24}
 #tower b{width:1.85em;text-align:center;line-height:1.95em;background:#0004}
-#tower div:first-child b{background:#d71930;color:white}
+#positions div:first-child b{background:#d71930;color:white}
 #tower strong{margin-left:.5em;padding-left:.45em;border-left:.26em solid;text-transform:uppercase}
 #tower span{margin-left:auto;padding:0 .65em;min-width:5.7em;text-align:right;font-size:.93em}
 #tower .mine{background:#ffde322b;color:var(--y)}
@@ -384,14 +386,5 @@ body:has(aside .track) footer{display:none}
 aside:has(#trial) button{margin-top:.85em}
 aside:has(#trial) p:empty, aside:has(#trialInfo) p:empty{display:none}
 #trialInfo{color:var(--y);font-size:1.2em}
-.trial #tower{padding:.45em .7em;border-color:var(--y)}
-.trial #hud div:last-child{font-size:0}
-.trial #hud div:last-child #speed{font-size:clamp(18px,4.2vh,42px)}
-.trial #speed:after{content:" km/h"}
-@media(max-aspect-ratio:1/1){
-  aside:has(.track){grid-template-columns:repeat(2,minmax(0,1fr));font-size:min(3vw,1.8vh)}
-  aside:has(.track) .pagination{grid-column:span 2}
-  aside .track{height:17vh}
-  aside .track svg{height:8vh}
-  aside .track+#back{grid-column:auto}
-}
+.trial #tower{border-color:var(--y)}
+.trial #positions{padding:.45em .7em}
