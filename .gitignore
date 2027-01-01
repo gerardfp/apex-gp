@@ -4,3 +4,5 @@ ApexGP.crt
 *.key
 *.pem
 *.crt
+
+/onboard_videos/

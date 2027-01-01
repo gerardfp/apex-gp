@@ -37,6 +37,7 @@ import {ardennes,spaSigns} from "./spa.mjs"
 import {monacoPlan,monacoSpeed} from "./monaco-pace.mjs"
 import {monacoScenery,monacoSigns,monacoProfile,monacoStreet} from "./monaco.mjs"
 import {height,terrainGrid} from "./relief.mjs"
+import {activeTracks,seriesCount,raceCalendar} from "./calendar.mjs"
 import {circuits} from "./circuits.mjs"
 import { layouts } from "./tracks.mjs"
 import {racingLine,sideMirrors,rainfall,floodlights} from "./race-effects.mjs"
@@ -486,7 +487,7 @@ function trialInfo(i){
   const best=readGhost(ghostKey(i))
   return best?"Fantasma · "+fmt(best.time):"Completa una vuelta para guardar tu fantasma"
 }
-let season, track, page=["motorhome","la-vall"].includes(new URLSearchParams(location.search).get("circuit"))?8:0, calendar
+let season, track, page=["motorhome","la-vall"].includes(new URLSearchParams(location.search).get("circuit"))?seriesCount:0, calendar
 function preview(i){
  const points=layouts[i], xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
  const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y
@@ -495,9 +496,9 @@ function preview(i){
 }
 function chooseTrack(){
  season=false
- const pages=9
- const ids=page===8?[44,3,0,1,2]:Array.from({length:5},(_,i)=>4+page*5+i)
- panel.innerHTML='<h1>Circuitos</h1><div class="row pagination"><button id="prev">❮</button><span>'+ (page===8?"Originales":"F1 · "+(1+5*page)+"–"+(5+5*page)+" de 40")+'</span><button id="more">❯</button></div>'+
+ const pages=seriesCount+1
+ const ids=page===seriesCount?[44,3,0,1,2]:raceCalendar(page)
+ panel.innerHTML='<h1>Circuitos</h1><div class="row pagination"><button id="prev">❮</button><span>'+ (page===seriesCount?"Originales":"F1 · "+(1+5*page)+"–"+(ids.length+5*page)+" de "+activeTracks.length)+'</span><button id="more">❯</button></div>'+
  ids.map(i=>`<button id="t${i}" class="track">${preview(i)}<span>${tracks[i]}</span><small>${fmt(trial?readGhost(ghostKey(i))?.time:cfg.best[recordKey(i)])}</small></button>`).join("")+btn("back","‹ Volver","wide")
  ids.forEach(i=>$("#t"+i).onclick=()=>brief(i))
  $("#prev").onclick=()=>{page=(page+pages-1)%pages;chooseTrack()}
@@ -514,7 +515,7 @@ function modes() {
   $("#season").onclick = () => {
     season = true
     cfg.series??={}
-    calendar=s?(s.calendar??[0,1,2,3,4]):Array.from({length:5},(_,j)=>4+5*(cfg.series[cfg.level]||0)+j)
+    calendar=raceCalendar(cfg.series[cfg.level]||0,s)
     brief(calendar[s?.round||0])
   }
 }
@@ -1357,6 +1358,7 @@ function finishRace() {
       round: 0, calendar,
       points: grid.map(() => 0),
     })
+    s.calendar=calendar
     order.forEach((r, i) => (s.points[r.id] += [25, 18, 15, 12, 10, 8][i]))
     s.round++
     let table = grid
@@ -1377,7 +1379,7 @@ function finishRace() {
         )
         .join("")
     if (s.round === 5) {
-      cfg.series[cfg.level]=((cfg.series[cfg.level]||0)+1)%8
+      cfg.series[cfg.level]=((cfg.series[cfg.level]||0)+1)%seriesCount
       title = table.findIndex((x) => x.name === "Tú") + 1 + "º en temporada"
       body = rank + "º · " + body
       delete cfg.seasons[cfg.level]
