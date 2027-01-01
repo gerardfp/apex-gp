@@ -35,7 +35,21 @@ function streetHouses(kit){
       center.y=kit.at(d).y
       const {part,detail}=frontage(kit,center,yaw)
       const floors=n%3===0?2:1,h=3.45+3*floors
-      const color=d>2300&&d<2370&&s<0?0x5671ba:plaster[n%7]
+      if(d>2348&&d<2400&&s<0){
+        part(0,1.1,-3.6,w+.12,3,.42,0xd4b68f)
+        part(0,1.5,-3.3,w,.38,.16,0x2a5942)
+        part(0,2,-1.8,.28,5,.3,0x8e704f)
+        const tree=frontage(kit,center,yaw).pos(0,4.7,-1.8)
+        kit.add(new T.DodecahedronGeometry(2.4),0x518537,tree.x,tree.y,tree.z)
+        continue
+      }
+      if(d>2115&&d<2160&&s>0){
+        part(0,1.25,-.2,w+.08,4.6,.45,0xf0e9d8)
+        part(0,3.8,-.2,w+.08,1.2,.45,0xbda991)
+        continue
+      }
+      const color=d>2295&&d<2340&&s<0?0xf3a58f:
+        d>1495&&d<2040?[0xf6d8b7,0xb85e50,0xe29b74,0xa74740,0xdebe79,0xfff0d7,0xc18a6c][n%7]:plaster[n%7]
       const trim=n%5?cream:blue,iron=0x343940
       part(0,h/2-1,-5,w+.04,h+2,10,color)
       part(0,h,-5,w+.12,.29,10.6,n%3?trim:tile)
@@ -43,12 +57,19 @@ function streetHouses(kit){
       detail(-w*.26,1.29,.06,Math.min(1.7,w*.34),2.72,.09,n%2?0x683e2e:0x274745)
       detail(w*.19,1.26,.06,w*.47,2.66,.08,n%3?0x83796f:0x565960)
       detail(w*.19,2.67,.09,w*.5,.17,.16,trim)
+      if(d<2040&&n%3!==1){
+        // Long, shallow iron balconies and slatted garage shutters on Guzmán.
+        detail(0,3.45,.42,w*.91,.2,.91,color)
+        detail(0,4.33,.84,w*.91,.09,.09,iron)
+        for(let j=-5;j<=5;j++)detail(j*w*.09,3.9,.84,.055,.86,.06,iron)
+        for(let j=1;j<6;j++)detail(w*.19,j*.41,.12,w*.47,.035,.04,iron)
+      }
       const bays=Math.max(1,Math.floor(w/2.5))
       for(let j=0;j<floors;j++)for(let k=0;k<bays;k++){
         const x=w*((k+.5)/bays-.5),y=4.75+3*j
         detail(x,y,.06,1.48,1.94,.09,trim)
         detail(x,y,.13,1.24,1.75,.08,(n+k+j)%4?0x344452:0xc2aa8c)
-        if(j||k!==Math.floor(bays/2)||w<4||n%3===1)continue
+        if(d<2040||j||k!==Math.floor(bays/2)||w<4||n%3===1)continue
         detail(x,3.55,.31,2.25,.18,.72,cream)
         detail(x,4.36,.63,2.25,.08,.08,iron)
         for(const t of [-1,0,1])detail(x+t,3.98,.63,.07,.8,.07,iron)
@@ -207,6 +228,7 @@ function houses(kit){
       if(s>0&&(inRange(1120,1190)||inRange(1270,1570)||inRange(2110,2280)||
           inRange(2670,3200)||inRange(4062,4372)))continue
       if(s<0&&(inRange(1180,1330)||inRange(1970,2060)||inRange(2750,3170)||inRange(3200,3260)))continue
+      if(inRange(3280,3348))continue
       const a=at(mid),offset=paseo&&s<0?33:avenue?20:17.2
       if(opening(mid,s,offset,w/2-.6))continue
       const p=point(a,s*offset)
@@ -447,7 +469,27 @@ function centre(kit){
   // West side facing Cor de Jesús, with a gap for the side street.
   building(-41,-25,1.04,4810,18,3,5)
   building(-66,78,PI/2,4891,23,2,8)
-  for(let i=0;i<6;i++)building(-61,-11+14*i,PI/2,4827+10*i,14,[3,4,5,4,3,3][i],i+1)
+  for(const i of [0,1,5])building(-61,-11+14*i,PI/2,4827+10*i,14,3,i+1)
+  // Recessed balconies, pale vertical strips and arched attic on the west side.
+  const west=frontage(kit,new T.Vector3(origin.x-61,kit.at(4834).y,origin.z+31),PI/2)
+  const brick=0xb17a55
+  west.part(0,9,0,42,26,13,brick)
+  west.part(0,2,6.6,41.7,4,.28,0x354351)
+  for(let j=-3;j<=3;j++){
+    const x=j*6
+    west.part(x,3.8,7.3,5.8,.36,1.8,j%2?0xb33c36:cream)
+    west.part(x+2.7,12.4,7.25,.68,17,1.5,brick)
+    for(let i=0;i<5;i++){
+      const y=5.8+i*3.1
+      west.part(x,y,6.58,4.7,2.7,.22,0x59483d)
+      west.part(x,y-.88,7.45,5.8,.85,1.7,brick)
+      west.detail(x,y-.22,8.24,5.65,.095,.08,iron)
+      if(j%3===0)west.part(x,y+.36,7.96,2.8,1.68,.15,cream)
+    }
+    const p=west.pos(x,20.35,6.58)
+    kit.add(new T.CylinderGeometry(1.3,1.3,.22,12).scale(1.55,1,1),0x344c47,p.x,p.y,p.z,0,PI/2,PI/2)
+    west.part(x,19.5,6.77,5.8,1.3,.28,brick)
+  }
 }
 
 function town(kit){
@@ -525,6 +567,31 @@ function town(kit){
     box(q.x,q.y+2,q.z,.55,7,.55,0x62412d)
     add(new T.DodecahedronGeometry(4.5),0x4b823c,q.x,q.y+7,q.z)
   }
+  // Plaça de la Pau: the bronze figure faces the incoming avenue.
+  const bronze=0x53756b,marble=0xeee9dd
+  const square=frontage(kit,point(at(4818),15),at(4760).h-PI/2)
+  for(const [y,w,h] of [[.14,5.6,.55],[1.68,3.7,2.9],[3.57,2.75,.95],[4.12,1.5,.23]])
+    square.part(0,y,0,w,h,w,marble)
+  square.part(0,1.87,-1.86,1.9,1.52,.1,0x37484e)
+  const head=square.pos(0,7.43,0)
+  add(new T.IcosahedronGeometry(.39,1).scale(.85,1.17,.92),bronze,head.x,head.y,head.z)
+  const body=square.pos(0,6.28,0)
+  add(new T.CylinderGeometry(.63,.39,1.66,7).scale(1,.99,.67),bronze,body.x,body.y,body.z,0,at(4760).h-PI/2)
+  for(const s of [-1,1]){
+    square.part(s*.19,4.98,0,.33,1.54,.41,bronze,-s*.1)
+    square.part(s*.84,6.94,0,.91,.26,.33,bronze,s*.38)
+    square.part(s*1.23,7.62,0,.22,1.21,.29,bronze,s*.19)
+    square.part(s*1.1,8.28,0,.28,.39,.2,bronze,s*.17)
+    square.part(s*5,4,0,.75,10,.75,0x906749)
+    for(let j=0;j<9;j++){
+      const a=j*2*PI/9,q=square.pos(s*5,9.5,0)
+      add(new T.ConeGeometry(.95,6.8,4),j%2?0x2d6839:0x59863e,q.x+2.55*cos(a),q.y+.55*sin(j),q.z-2.55*sin(a),1.82,a)
+    }
+  }
+  for(const d of [4770,4780,4790,4834,4844]){
+    const hedge=point(at(d),13.5)
+    if(kit.clear(hedge,12))kit.block(d,13.5,.44,9.6,1.05,1.7,0x4c762b)
+  }
   // Two-tier fountain on the square.
   const f=pos(0,0,19)
   for(const [y,r,h,c] of [[.35,5,.8,trim],[.78,4.6,.14,0x53b0bb],[1.6,.83,2,stone],[2.5,2.7,.54,trim],[3.3,.56,1.3,stone],[4,1.4,.4,trim]])
@@ -581,10 +648,15 @@ function casetes(kit){
       for(let j=-6;j<=6;j++)detail(x+j*.46,1.13,8.35,.055,.43,.06,iron)
       part(side*2.6,.72,8.35,.43,1.55,.43,white)
       solid(new T.DodecahedronGeometry(1).scale(.95,side===s?2.9:1.2,.85),side===s?0x245431:0x528137,side*7.35,1.4,6.65)
+      if(i%2===0){
+        part(side*4.6,.46,10,2.4,.15,.66,side===s?0x336a9a:0xb97844)
+        part(side*4.6,.87,9.71,2.4,.69,.1,side===s?0x336a9a:0xb97844)
+        for(const leg of [-.9,.9])part(side*4.6+leg,.22,10,.095,.48,.49,iron)
+      }
       const trunk=side*4.5,h=8.6+sin(i+side)
       part(trunk,3,9,.35,7,.35,0xac906a)
-      solid(new T.DodecahedronGeometry(4).scale(1.25,.84,1.16),i%2?0x619537:0x497f39,trunk,h,9)
-      solid(new T.IcosahedronGeometry(2.85),0x82af40,trunk+side*2,h+1,11)
+      solid(new T.DodecahedronGeometry(4).scale(1.34,.9,1.62),i%2?0x619537:0x497f39,trunk,h,9)
+      solid(new T.IcosahedronGeometry(3.8),0x668d37,trunk+side*2,h+1,13)
     }
   }
 }
@@ -629,7 +701,7 @@ function neighbourhoods(kit){
     if(planter)add(new T.CylinderGeometry(1.95,1.53,.85,8),0xb8966e,p.x,p.y+.4,p.z)
     block(d,l,h/2-1,.46,h+2,.45,0x714931)
     add(new T.DodecahedronGeometry(r).scale(1.16,.93,1.07),
-      [0x537832,0x75943a,0x3f712f][Math.floor(d)%3],p.x,p.y+h,p.z)
+      [0x537832,0x75943a,0x3f712f][Math.abs(Math.floor(d))%3],p.x,p.y+h,p.z)
   }
   function lamp(d,l,twin=false){
     const s=Math.sign(l),h=twin?5.3:7
@@ -644,7 +716,15 @@ function neighbourhoods(kit){
   }
   // Av. Sud-oest: the promenade occupies the left of the racing carriageway.
   for(let d=-285;d<410;d+=12){
-    tree(d,-15.8,3.8,true)
+    tree(d,-14.5,4.7,true)
+    const p=point(at(d),-14.5)
+    if(clear(p,12)&&!opening(d,-1,14.5,1)){
+      for(const s of [-1,1]){
+        block(d+s*.85,-14.5,4.5,.51,4,.5,0xb49978,s*.52)
+        add(new T.IcosahedronGeometry(3.2),s<0?0x416534:0x567633,
+          p.x+s*3*cos(at(d).h),p.y+8.7,p.z-s*3*sin(at(d).h))
+      }
+    }
     if((d+285)%24===0){
       lamp(d+5,-13.1,true)
       block(d+6,-17,.55,3,.24,.8,0x8c5031)
@@ -691,6 +771,15 @@ function neighbourhoods(kit){
   }
   for(let d=1180;d<1330;d+=6)wall(d,6,-13,1.3,4.5,1,0xab8766)
   for(let d=1360;d<1500;d+=22)lamp(d,-11.8,true)
+  // Red lane and white garden walls on the Sant Josep approach.
+  for(let d=1092;d<1200;d+=4){
+    wall(d,4,8.85,.012,.02,1.85,0xb46558)
+    wall(d,4,12.7,.45,1.85,.38,white)
+    if(d%16===0){
+      block(d,12.5,1.25,4,2.7,.16,0x23473d)
+      tree(d+5,15,2.5)
+    }
+  }
   // Garden on Blasco Ibáñez between the two rows of houses.
   for(let d=2206;d<2258;d+=4){
     if(opening(d+2,1,12.6,1))continue
@@ -719,6 +808,23 @@ function neighbourhoods(kit){
     block(2995,s*26,9.5,64,.55,24,white)
     for(let i=-2;i<=2;i++)block(2995+i*11,s*14.3,2.4,8,5,.38,0x40525b)
     block(2995,s*14,6,60,.5,.5,s<0?0xe04832:white)
+  }
+  // Green pedestrian bridge and twin ramps at C. Andalucía, 59.
+  const bridge=3318,green=0x176048
+  block(bridge,0,6.05,3.3,.52,29,0x253538)
+  for(const s of [-1,1]){
+    block(bridge+s*1.52,0,7.77,.16,.17,29,green)
+    for(let i=-40;i<=40;i++)block(bridge+s*1.52,i*.36,7,.085,1.43,.095,green)
+    block(bridge,s*13,2.66,2.65,6.5,.65,0xdedacc)
+    const a=at(bridge),tilt=Math.atan(5.85/32)
+    const ramp=frontage(kit,point(a,s*13),a.h)
+    ramp.part(17.6,3.12,0,32.7,.44,2.95,green,-tilt)
+    for(const edge of [-1.4,1.4]){
+      ramp.part(17.6,4.61,edge,32.7,.16,.16,green,-tilt)
+      for(let j=0;j<=48;j++)ramp.part(1.6+j*32/48,7-j*5.85/48,edge,.1,1.42,.09,green)
+    }
+    for(let j=0;j<4;j++)ramp.part(5+j*8,1.8-j*.7,0,.7,6-j*1.4,2.4,white)
+    for(let d=3290;d<3350;d+=5)wall(d,5,s*10.9,.16,.52,.65,0x527141)
   }
   // Andalusia, with a painted blue hillside motif and a line of small trees.
   for(let d=3480;d<3772;d+=4){

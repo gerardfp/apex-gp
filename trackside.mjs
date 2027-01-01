@@ -35,6 +35,16 @@ export function buildWalls({profile,at,point,box,add,n,length,paint}){
       const w=Math.hypot(dx,dz),x=(p.x+q.x)/2,z=(p.z+q.z)/2,y=(p.y+q.y)/2
       const tilt=Math.atan2(dy,w),yaw=Math.atan2(-dz,dx)
       const bar=(h,height,depth,color)=>box(x,y+h,z,Math.hypot(w,dy)+.045,height,depth,color,tilt,yaw)
+      if(profile.pavements?.some(([from,to])=>d>=from&&d<to)){
+        // The kerb and bollards mark the same boundary as the race barriers.
+        bar(.035,.22,.38,0xcac1b2)
+        if(i%4===0){
+          box(p.x,p.y+.43,p.z,.14,.93,.14,0x243034)
+          box(p.x,p.y+.76,p.z,.15,.09,.15,0xf4eed4)
+        }
+        pair.push({p,q})
+        continue
+      }
       if(profile.streetBarriers){
         bar(.35,.84,.38,paint(d,side))
         if(i%3===0)box(p.x,p.y+1.14,p.z,.075,1,.075,0x354151)
