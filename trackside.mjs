@@ -103,15 +103,25 @@ export function signage({profile,at,point,box}){
   return {sign,attach(world){
     const materials=new Map()
     for(const {pos,yaw,w,h,label,color} of panels){
-      if(!materials.has(label)){
+      const hidden=profile.hideNames && !/^\d+$/.test(label)
+      const key=hidden?"stripes:"+color:label
+      if(!materials.has(key)){
         const canvas=document.createElement("canvas")
         canvas.width=w>4?1024:128;canvas.height=96
         const ctx=canvas.getContext("2d"),mid=canvas.width/2
         ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,96)
         ctx.fillStyle=w>4?"white":"#141829"
         ctx.font="italic 900 68px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle"
-        ctx.fillText(label,mid,51,canvas.width*(w>4 ? .72 : .9))
-        if(w>4)for(const x of [70,canvas.width-70]){
+        if(hidden){
+          ctx.transform(1,0,-.35,1,16,0)
+          for(const x of [70,mid,canvas.width-126]){
+            for(let i=0;i<3;i++){
+              ctx.fillStyle=["#ffdf32","#ffffff","#21cbae"][i]
+              ctx.fillRect(x+i*21,14,16,68)
+            }
+          }
+        }else ctx.fillText(label,mid,51,canvas.width*(w>4 ? .72 : .9))
+        if(!hidden&&w>4)for(const x of [70,canvas.width-70]){
           ctx.save();ctx.translate(x,48)
           if(["NL","HU","AE"].includes(profile.flag)){
             const stripes=profile.flag==="AE"?["#007841","white","#16161d"]:
@@ -232,9 +242,9 @@ export function signage({profile,at,point,box}){
         const map=new T.CanvasTexture(canvas)
         map.colorSpace=T.SRGBColorSpace
         map.anisotropy=4
-        materials.set(label,new T.MeshBasicMaterial({map}))
+        materials.set(key,new T.MeshBasicMaterial({map}))
       }
-      const mesh=new T.Mesh(new T.PlaneGeometry(w,h),materials.get(label))
+      const mesh=new T.Mesh(new T.PlaneGeometry(w,h),materials.get(key))
       mesh.position.copy(pos);mesh.rotation.y=yaw
       world.add(mesh)
     }

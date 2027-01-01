@@ -49,6 +49,8 @@ const $ = (s) => document.querySelector(s),
   play = $("section"),
 
   msg = $("center")
+// Temporary guessing game. Keep the local editor and original profile intact.
+const mysteryTrack=typeof EDIT_TRACK==="undefined"
 const colors = [
     "#ff2537",
     "#ff891d",
@@ -59,7 +61,7 @@ const colors = [
     "#ffffff",
   ],
   levels = ["Fácil", "Intermedio", "Profesional"],
-  tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name),"La Vall d’Uixó"]
+  tracks = ["Costa Solar", "Dunas Rojas", "Valle Alpino", "Sierra Brava", "Montmeló", ...circuits.map(c=>c.name),mysteryTrack?"Motorhome":"La Vall d’Uixó"]
 let grid, totalLaps
 let cfg = {
   pilots: 6, rounds: 3,
@@ -483,7 +485,7 @@ function trialInfo(i){
   const best=readGhost(ghostKey(i))
   return best?"Fantasma · "+fmt(best.time):"Completa una vuelta para guardar tu fantasma"
 }
-let season, track, page=new URLSearchParams(location.search).get("circuit")==="la-vall"?8:0, calendar
+let season, track, page=["motorhome","la-vall"].includes(new URLSearchParams(location.search).get("circuit"))?8:0, calendar
 function preview(i){
  const points=layouts[i], xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
  const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y
@@ -634,7 +636,7 @@ function point(p, l, y = 0) {
 }
 let roadMesh,frameId,wallMesh,activeProfile
 const environments={
-  44:[vallProfile,vallScenery],
+  44:[mysteryTrack?{...vallProfile,hideNames:true}:vallProfile,vallScenery],
   20:[zandvoortProfile,zandvoortScenery],19:[hungaroringProfile,hungaroringScenery],27:[yasProfile,yasScenery],
   25:[vegasProfile,vegasScenery],5:[madridProfile,madridScenery],23:[austinProfile,austinScenery],
   12:[melbourneProfile,melbourneScenery],13:[shanghaiProfile,shanghaiScenery],14:[bahrainProfile,bahrainScenery],

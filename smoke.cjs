@@ -13,6 +13,12 @@ const assert = require("node:assert")
     const errors = []
     page.on("pageerror", (e) => errors.push(e))
     await page.addInitScript(() => {
+      const drawText=CanvasRenderingContext2D.prototype.fillText
+      window.panelText=[]
+      CanvasRenderingContext2D.prototype.fillText=function(text,...args){
+        if(this.canvas.height===96)window.panelText.push(text)
+        return drawText.call(this,text,...args)
+      }
       const raf = window.requestAnimationFrame.bind(window)
       let clock = performance.now()
       window.requestAnimationFrame = (fn) =>
@@ -131,9 +137,12 @@ const assert = require("node:assert")
     assert.equal(await page.locator("#map circle").count(),6)
     await page.reload()
     await tap("#next","#quick","#prev","#t44")
-    assert.equal(await page.textContent("aside h1"),"La Vall d’Uixó")
+    assert.equal(await page.textContent("aside h1"),"Motorhome")
     await tap("#start")
     await page.waitForSelector("#tower .mine",{timeout:20000})
+    const signs=await page.evaluate(()=>window.panelText)
+    assert.ok(signs.includes("100"))
+    assert.ok(signs.every(label=>/^\d+$/.test(label)))
     await page.reload()
     await tap("#next","#trial")
     assert.ok((await page.locator("aside").boundingBox()).width>800)
