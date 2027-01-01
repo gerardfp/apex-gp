@@ -326,6 +326,7 @@ center {
 .splits{display:flex;justify-content:space-around;gap:.45em;font-size:.86em;margin-top:1em}
 dialog:has(#restart){font-size:min(2.25vh,18px);padding:1.55em}
 dialog:has(#restart) button{margin-top:.65em;min-height:2.55em}
+dialog .calibration{font-size:1.55em;line-height:1.15;text-wrap:balance;margin:.4em 0}
 
 #restoreFull{position:absolute;top:calc(4% + 55px);right:3%;width:48px;min-height:48px;background:#12192fea}
 section:has(#restoreFull:not([hidden])) #map{top:max(17%,calc(4% + 109px))}

@@ -1283,7 +1283,7 @@ function stop() {
 function pause() {
   stop()
   dlg.innerHTML =
-    "<h2>Pausa</h2><p>Centra la tablet para recalibrar.</p>" +
+    "<h2>Pausa</h2><p class=calibration>Mantén centrada la tablet para recalibrar</p>" +
     btn("resume", "Reanudar") +
     btn("restart", "Reiniciar carrera","wide") +
     btn("pauseFull","Pantalla completa","wide") +
