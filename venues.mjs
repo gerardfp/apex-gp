@@ -61,7 +61,7 @@ export function venue(ctx,paint,runoff,decorate){
     block(d,l,.046,.16,.022,2.8,white)
     for(const s of [-1,1])block(d-.74,l+s*1.35,.05,1.6,.024,.13,white)
   }
-  decorate({...ctx,light:lights.light,sign:signs.sign,clear,block,stands,pits,trees})
+  decorate({...ctx,walls,light:lights.light,sign:signs.sign,clear,block,stands,pits,trees})
   return {walls,road,attach(world){signs.attach(world);lights.attach(world)}}
 }
 

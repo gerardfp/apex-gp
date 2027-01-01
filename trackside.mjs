@@ -10,8 +10,11 @@ export function section(profile,d){
   const mix=k=>a[k]+(b[k]-a[k])*f
   return {edge:mix(1),left:mix(2),right:mix(3)}
 }
+export function houseFront(profile,d){
+  return profile.houseFronts?.some(([from,to])=>d>=from&&d<to)
+}
 export function kerb(profile,d,side){
-  return profile.kerbs.some(([from,to,s])=>s===side && d>=from && d<to)
+  return !houseFront(profile,d)&&profile.kerbs.some(([from,to,s])=>s===side && d>=from && d<to)
 }
 
 export function buildWalls({profile,at,point,box,add,n,length,paint}){
@@ -20,9 +23,14 @@ export function buildWalls({profile,at,point,box,add,n,length,paint}){
     const d=i*step,a=at(d),b=at(d+step)
     const start=section(profile,d),end=section(profile,d+step)
     const pair=[]
+    const houses=houseFront(profile,d+step/2)
+    // The last barrier panel joins the first facade at each end of the street.
+    if(houses||houseFront(profile,d-step/2))start.left=start.right=start.edge+.5
+    if(houses||houseFront(profile,d+1.5*step))end.left=end.right=end.edge+.5
     for(const side of [-1,1]){
       const key=side<0?"left":"right"
       const p=point(a,side*start[key]),q=point(b,side*end[key])
+      if(houses){pair.push({p,q});continue}
       const dx=q.x-p.x,dz=q.z-p.z,dy=q.y-p.y
       const w=Math.hypot(dx,dz),x=(p.x+q.x)/2,z=(p.z+q.z)/2,y=(p.y+q.y)/2
       const tilt=Math.atan2(dy,w),yaw=Math.atan2(-dz,dx)
@@ -88,6 +96,7 @@ export function signage({profile,at,point,box}){
     panels.push({pos:p,yaw:a.h+Math.PI/2,w:30.5,h:2.65,label,color})
   }
   for(const [d,side] of profile.braking)for(const m of [150,100,50]){
+    if(houseFront(profile,d-m))continue
     const sec=section(profile,d-m)
     sign(d-m,side*((side<0?sec.left:sec.right)-.5),2.18,2,1.25,String(m),"#fafafa")
   }
@@ -249,6 +258,13 @@ export function roadBands({profile,n,length,point,add,roadMesh,runoff}){
           const out=groups.get(color)
           for(const pt of side>0?[p,v,q,p,u,v]:[p,q,v,p,v,u])out.push(pt.x,pt.y,pt.z)
           p=u;q=v
+        }
+        if(houseFront(profile,d+step/2)){
+          band(wa,wb,asphalt)
+          const k=side<0?0:1
+          edges[0][k]=p;edges[1][k]=q
+          band(wa+.85,wb+.85,0xbfb5aa)
+          continue
         }
         band(wa-.06,wb-.06,asphalt)
         band(wa+.14,wb+.14,0xffffff)

@@ -31,6 +31,17 @@ for(let d=0;d<length;d++){
   assert.equal(touchesWall(car(d,0),walls),false,"wall at "+d)
   assert.equal(frontOff(car(d,0),roadMesh),false,"gap at "+d)
 }
+if(id===44){
+  for(const d of [1780,2152,2370])for(const side of [-1,1]){
+    const i=Math.round(d/walls.step),m=i*walls.step
+    const facade=walls.segments[i][side<0?0:1].p
+    const edge=section(profile,m).edge
+    assert.ok(Math.abs(facade.distanceTo(at(m))-edge-.5)<1e-6)
+    assert.equal(touchesWall(car(m,side*(edge-1.1)),walls),false)
+    assert.equal(touchesWall(car(m,side*(edge-.4)),walls),true)
+    assert.equal(kerb(profile,m,side),false)
+  }
+}
 if([9,10,22,11,18,24,12,13,14,25,5,23,20,19,27,44].includes(id)){
   for(let d=0;d<length;d+=2)for(const l of [-4.4,4.4]){
     assert.equal(touchesWall(car(d,l),walls),false,file+" wall at "+d+" offset "+l)

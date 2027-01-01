@@ -1,4 +1,5 @@
 import * as T from "three"
+import {houseFront} from "./trackside.mjs"
 import {venue} from "./venues.mjs"
 
 const stone=0xe0b57c,cream=0xffedcd,tile=0xbe5033,teal=0x007967,blue=0x1758a6
@@ -16,6 +17,55 @@ function frontage({box,light},p,yaw){
   return {part,detail,pos}
 }
 
+// Terraced houses on Guzmán el Bueno, Mestre Chapí and Xacó.
+// Follow the collision edges, grouping panels only where the chord stays
+// within 7 cm of the intended half-metre pavement.
+function streetHouses(kit){
+  const {segments,step}=kit.walls
+  const plaster=[0xfff3db,0xd18c60,0xecc379,0xf4debc,0xc0d9e8,0xfffcf4,0xe3aa93]
+  for(const side of [0,1]){
+    let n=side*5
+    for(let i=0;i<segments.length;i++){
+      const d=(i+.5)*step
+      if(!houseFront(kit.profile,d))continue
+      const p=segments[i][side].p
+      let q=segments[i][side].q
+      for(let j=1;j<3+n%2&&houseFront(kit.profile,d+j*step);j++){
+        const end=segments[i+1][side].q
+        const dx=end.x-p.x,dz=end.z-p.z
+        const error=Math.abs(dx*(q.z-p.z)-dz*(q.x-p.x))/Math.hypot(dx,dz)
+        if(error>.07)break
+        q=end
+        i++
+      }
+      const dx=q.x-p.x,dz=q.z-p.z,w=Math.hypot(dx,dz)
+      const yaw=Math.atan2(-dz,dx)+(side?PI:0)
+      const center=p.clone().lerp(q,.5)
+      const {part,detail}=frontage(kit,center,yaw)
+      const floors=n%3===0?2:1,h=3.45+3*floors
+      const color=d>2300&&d<2370&&!side?0x5671ba:plaster[n%7]
+      const trim=n%5?cream:blue,iron=0x343940
+      part(0,h/2-1,-5,w+.04,h+2,10,color)
+      part(0,h,-5,w+.12,.29,10.6,n%3?trim:tile)
+      detail(0,.29,.02,w,.94,.06,0x998477)
+      detail(-w*.26,1.29,.06,Math.min(1.7,w*.34),2.72,.09,n%2?0x683e2e:0x274745)
+      detail(w*.19,1.26,.06,w*.47,2.66,.08,n%3?0x83796f:0x565960)
+      detail(w*.19,2.67,.09,w*.5,.17,.16,trim)
+      const bays=Math.max(1,Math.floor(w/2.5))
+      for(let j=0;j<floors;j++)for(let k=0;k<bays;k++){
+        const x=w*((k+.5)/bays-.5),y=4.75+3*j
+        detail(x,y,.06,1.48,1.94,.09,trim)
+        detail(x,y,.13,1.24,1.75,.08,(n+k+j)%4?0x344452:0xc2aa8c)
+        if(j||k!==Math.floor(bays/2)||w<4||n%3===1)continue
+        detail(x,3.55,.31,2.25,.18,.72,cream)
+        detail(x,4.36,.63,2.25,.08,.08,iron)
+        for(const t of [-1,0,1])detail(x+t,3.98,.63,.07,.8,.07,iron)
+      }
+      n++
+    }
+  }
+}
+
 function houses(kit){
   const {at,point,clear,night}=kit
   const plaster=[0xfff3db,0xd18c60,0xecc379,0xf4debc,0xc0d9e8,0xfffcf4,0xe3aa93]
@@ -31,7 +81,7 @@ function houses(kit){
       const mid=d+w/2
       d+=w+(n%9===0?5:.05)
       const inRange=(start,end)=>mid>=start&&mid<end
-      if(inRange(4680,5020)||inRange(3520,3930)||inRange(2940,3060)||inRange(1350,1490))continue
+      if(houseFront(kit.profile,mid)||inRange(4680,5020)||inRange(3520,3930)||inRange(2940,3060)||inRange(1350,1490))continue
       if(s>0&&(inRange(1120,1190)||inRange(1270,1570)||inRange(2110,2280)||
           inRange(2670,3200)||inRange(4070,4380)))continue
       if(s<0&&(inRange(1180,1330)||inRange(1970,2060)||inRange(2750,3170)||inRange(3200,3260)))continue
@@ -372,6 +422,7 @@ export function vallScenery(ctx){
     kit=>{
       neighbourhoods(kit)
       houses(kit)
+      streetHouses(kit)
       casetes(kit)
       streets(kit)
       aqueduct(kit)
@@ -460,23 +511,14 @@ function neighbourhoods(kit){
   }
   for(let d=1180;d<1330;d+=6)wall(d,6,-13,1.3,4.5,1,0xab8766)
   for(let d=1360;d<1500;d+=22)lamp(d,-11.8,true)
-  // Small square at the end of Guzmán el Bueno.
-  for(const d of [1982,2002,2022,2042]){
-    tree(d,-15,2.65,true)
-    block(d,-18,.83,2,.15,1,white)
-    block(d,-18,.38,.16,.9,.16,iron)
-    block(d,-18,2.9,3.5,.18,2.8,tile)
-    block(d,-18,1.7,.1,3,.1,white)
-  }
-  // Pale garden wall along Mestre Chapí and Blasco Ibáñez.
-  for(let d=2116;d<2275;d+=4){
-    wall(d,4,12.6,1.8,6,.58,d<2175?0xc0ad95:white)
+  // Garden on Blasco Ibáñez between the two rows of houses.
+  for(let d=2196;d<2275;d+=4){
+    wall(d,4,12.6,1.8,6,.58,white)
     if(d%16===4){
       const p=point(at(d),17)
       if(clear(p,14))add(new T.ConeGeometry(1.65,11,7),0x255e3e,p.x,p.y+5,p.z)
     }
   }
-  for(let d=2300;d<2460;d+=22)tree(d,-12.3,1.85)
   for(let d=2500;d<2720;d+=14)for(const s of [-1,1])tree(d,s*12.7)
   // Raised frontage and stone retaining wall on the descent from Segorbe.
   for(let d=2690;d<3190;d+=6){
@@ -522,7 +564,7 @@ function neighbourhoods(kit){
   for(const s of [-1,1]){
     for(let d=3920;d<4700;d+=16)tree(d,12.5*s,2.25)
     for(let d=5020;d<5110;d+=15)tree(d,12.8*s,3.2)
-    for(let d=2250;d<5110;d+=48)lamp(d,12*s)
+    for(let d=2250;d<5110;d+=48)if(!houseFront(kit.profile,d))lamp(d,12*s)
   }
   // Overhead utility lines and the arched signal arms along Cor de Jesús.
   for(const d of [1590,1722,1870,2352,2410,2650,4018,4310]){
