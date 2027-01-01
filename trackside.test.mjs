@@ -32,6 +32,20 @@ for(let d=0;d<length;d++){
   assert.equal(frontOff(car(d,0),roadMesh),false,"gap at "+d)
 }
 if(id===44){
+  // Check full building footprints, including the back corners on bends.
+  const {vallScenery}=await import("./vall.mjs")
+  const samples=curve.getSpacedPoints(Math.round(length))
+  vallScenery({...ctx,path:curve.getSpacedPoints(2048),box(x,y,z,w,h,t,color,tilt,yaw=0){
+    if(h<5||y-h/2>2)return
+    const c=Math.cos(yaw),s=Math.sin(yaw)
+    for(let i=0;i<samples.length;i++){
+      const u=samples[i].x-x,v=samples[i].z-z
+      if(Math.abs(u)+Math.abs(v)>w+t+24)continue
+      const dx=Math.max(0,Math.abs(u*c-v*s)-w/2)
+      const dz=Math.max(0,Math.abs(u*s+v*c)-t/2)
+      assert.ok(Math.hypot(dx,dz)>section(profile,i).edge+.35,"La Vall building at "+i)
+    }
+  }})
   // Andalusia is straight between the rounded junctions.
   for(let d=3260;d<=3740;d+=5)assert.ok(Math.abs(at(d).h-at(3500).h)<.0001)
   for(const d of [1780,2152,2370])for(const side of [-1,1]){

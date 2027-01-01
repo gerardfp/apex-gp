@@ -263,7 +263,7 @@ export function roadBands({profile,n,length,point,add,roadMesh,runoff}){
           band(wa,wb,asphalt)
           const k=side<0?0:1
           edges[0][k]=p;edges[1][k]=q
-          band(wa+.85,wb+.85,0xbfb5aa)
+          band(9.76,9.76,0xbfb5aa)
           continue
         }
         band(wa-.06,wb-.06,asphalt)

@@ -1,5 +1,6 @@
 import * as T from "three"
-import {streets as sideStreets,opening} from "./vall-streets.mjs"
+import {vallPoint} from "./vall-layout.mjs"
+import {streets as sideStreets,opening,blocks,continuations} from "./vall-streets.mjs"
 import {houseFront,section} from "./trackside.mjs"
 import {venue} from "./venues.mjs"
 
@@ -18,34 +19,23 @@ function frontage({box,light},p,yaw){
   return {part,detail,pos}
 }
 
-// Terraced houses on Guzmán el Bueno, Mestre Chapí and Xacó.
-// Follow the collision edges, grouping panels only where the chord stays
-// within 7 cm of the intended half-metre pavement.
+// Lay out whole rows between intersections. The orientation belongs to
+// the block, independently of the rounded line driven through the turn.
 function streetHouses(kit){
-  const {segments,step}=kit.walls
   const plaster=[0xfff3db,0xd18c60,0xecc379,0xf4debc,0xc0d9e8,0xfffcf4,0xe3aa93]
-  for(const side of [0,1]){
-    let n=side*5
-    for(let i=0;i<segments.length;i++){
-      const d=(i+.5)*step
-      if(!houseFront(kit.profile,d)||opening(d,side?1:-1,7.3))continue
-      const p=segments[i][side].p
-      let q=segments[i][side].q
-      for(let j=1;j<3+n%2&&houseFront(kit.profile,d+j*step);j++){
-        if(opening(d+j*step,side?1:-1,7.3))break
-        const end=segments[i+1][side].q
-        const dx=end.x-p.x,dz=end.z-p.z
-        const error=Math.abs(dx*(q.z-p.z)-dz*(q.x-p.x))/Math.hypot(dx,dz)
-        if(error>.07)break
-        q=end
-        i++
-      }
-      const dx=q.x-p.x,dz=q.z-p.z,w=Math.hypot(dx,dz)
-      const yaw=Math.atan2(-dz,dx)+(side?PI:0)
-      const center=p.clone().lerp(q,.5)
+  function row(start,end,s,p,q){
+    const dx=q.x-p.x,dz=q.z-p.z
+    const yaw=Math.atan2(-dz,dx)+(s>0?PI:0)
+    const count=Math.max(1,Math.round(Math.hypot(dx,dz)/9))
+    const w=Math.hypot(dx,dz)/count
+    for(let i=0;i<count;i++){
+      const n=start+i+(s>0?5:0)
+      const t=(i+.5)/count,d=start+(end-start)*t
+      const center=p.clone().lerp(q,t)
+      center.y=kit.at(d).y
       const {part,detail}=frontage(kit,center,yaw)
       const floors=n%3===0?2:1,h=3.45+3*floors
-      const color=d>2300&&d<2370&&!side?0x5671ba:plaster[n%7]
+      const color=d>2300&&d<2370&&s<0?0x5671ba:plaster[n%7]
       const trim=n%5?cream:blue,iron=0x343940
       part(0,h/2-1,-5,w+.04,h+2,10,color)
       part(0,h,-5,w+.12,.29,10.6,n%3?trim:tile)
@@ -63,19 +53,88 @@ function streetHouses(kit){
         detail(x,4.36,.63,2.25,.08,.08,iron)
         for(const t of [-1,0,1])detail(x+t,3.98,.63,.07,.8,.07,iron)
       }
-      n++
+      // The end houses expose a second elevation to the intersecting street.
+      for(const endSide of [-1,1]){
+        if(i!==(endSide===s?0:count-1))continue
+        const x=endSide*(w/2+.06)
+        detail(x,.42,-5,.14,1.1,10,0x998477)
+        for(const z of [-2,-5,-8]){
+          detail(x,1.86,z,.16,1.7,1.36,0x495861)
+          for(let j=0;j<floors;j++){
+            detail(x,4.75+3*j,z,.16,1.88,1.48,0x344452)
+            detail(x,3.8+3*j,z,.34,.15,1.78,trim)
+          }
+        }
+      }
     }
   }
+  // Straight blocks of Guzmán, separated at Estrella, Buenos Aires,
+  // Calvari, General Picazo, La Unió and Concòrdia.
+  for(const s of [-1,1]){
+    const limits=[1494,1621,1736,1824-s*3,...(s>0?[1857]:[]),1884,2036]
+    for(let i=1;i<limits.length;i++){
+      const a=limits[i-1]+5,b=limits[i]-5
+      const edge=d=>kit.point(kit.at(d),s*(section(kit.profile,d).edge+.65))
+      // Move the entire row out to clear the widest point of the spline.
+      const p=edge(a),q=edge(b)
+      const normal=new T.Vector3(p.z-q.z,0,q.x-p.x).normalize().multiplyScalar(s)
+      let setback=0
+      for(let d=a;d<b;d+=2)setback=Math.max(setback,edge(d).sub(p).dot(normal))
+      p.addScaledVector(normal,setback)
+      q.addScaledVector(normal,setback)
+      row(a,b,s,p,q)
+    }
+  }
+  function local(x,z){
+    const [east,south]=vallPoint(x,z)
+    return new T.Vector3(east,0,south)
+  }
+  for(const [a,b,s,x,z,u,v] of blocks)row(a,b,s,local(x,z),local(u,v))
 }
 
 // Lay out corner buildings in the transverse street's own axes. Use the
 // circuit's local height and keep a clear corridor along the racing line.
-function junctions(kit){
+// The street continues past the turn even when the circuit does not.
+function crossStreets(kit,terrain){
+  for(const [d,x,z,u,v] of continuations){
+    const [east,south]=vallPoint(x,z),[ex,sz]=vallPoint(x+u,z+v)
+    const p=new T.Vector3(east,kit.at(d).y,south)
+    const yaw=Math.atan2(south-sz,ex-east)
+    const {part,pos}=frontage(kit,p,yaw)
+    for(let i=12;i<=72;i+=12)terrain.push(pos(i,0,0))
+    part(37,-.63,0,74,1.1,10,0x535363)
+    for(const s of [-1,1]){
+      part(37,-.61,s*6,74,1.2,2.1,0xc3b2a1)
+      for(let j=0;j<4;j++){
+        const q=pos(14+j*17,0,s*13)
+        if(!kit.clear(q,18))continue
+        const house=frontage(kit,q,yaw+(s>0?PI:0))
+        const h=7+3*((d+j+s)%3)
+        house.part(0,h/2-2,0,17,h+4,12,[cream,0xe29d74,0xc0d0d5,0xf5c587][(d+j+s)%4])
+        house.detail(0,h,0,17.4,.37,12.5,tile)
+        for(let y=1.6;y<h;y+=3){
+          if(j<2)for(const z of [-4,0,4])house.detail(s*8.56,y,z,.17,2,1.8,0x354956)
+          for(const k of [-6,-2,2,6])house.detail(k,y,6.08,1.9,2,.18,0x3e5164)
+          house.detail(0,y-1.1,6.16,16.9,.18,.46,cream)
+        }
+      }
+    }
+    // A recessed city block closes the view down the side street.
+    const q=pos(86,0,0)
+    if(!kit.clear(q,32))continue
+    const back=frontage(kit,q,yaw-PI/2)
+    back.part(0,5,0,49,20,14,0xd4a582)
+    for(const y of [2,5,8,11,14])back.detail(0,y,7.1,47,1.6,.24,0x43556a)
+  }
+}
+
+function junctions(kit,terrain){
   const {at,point,block,clear}=kit
   for(const [d,s,k] of sideStreets){
     const a=at(d),narrow=houseFront(kit.profile,d)
     const yaw=a.h+Math.atan2(s,-k)
     const {detail,pos}=frontage(kit,a,yaw)
+    for(let i=24;i<=64;i+=10)terrain.push(pos(i,0,0))
     const start=(narrow?section(kit.profile,d).edge+.48:10.2)*Math.hypot(1,k)
     // Shear the near edge to meet the kerb even at oblique junctions.
     function pavement(z,width,y,color){
@@ -131,7 +190,7 @@ function houses(kit){
       const mid=d+w/2
       d+=w+(n%9===0?5:.05)
       const inRange=(start,end)=>mid>=start&&mid<end
-      if(houseFront(kit.profile,mid)||inRange(4672,5012)||inRange(3512,3922)||inRange(2940,3060)||inRange(1350,1490))continue
+      if(inRange(1497,2534)||inRange(5044,5172)||inRange(4672,5012)||inRange(3512,3922)||inRange(2940,3060)||inRange(1350,1490))continue
       if(s>0&&(inRange(1120,1190)||inRange(1270,1570)||inRange(2110,2280)||
           inRange(2670,3200)||inRange(4062,4372)))continue
       if(s<0&&(inRange(1180,1330)||inRange(1970,2060)||inRange(2750,3170)||inRange(3200,3260)))continue
@@ -207,7 +266,7 @@ function streets({at,point,block,light,clear,box,add,trees}){
   // Lower blocks behind the first row keep the town visible at junctions.
   for(let d=1500;d<5162;d+=32)for(const s of [-1,1]){
     if(opening(d,s,49,15))continue
-    if(d>4882&&d<5012)continue
+    if(d>4882&&d<5172||d>2010&&d<2534)continue
     if(s===1&&(d<1750||d>3992&&d<4492||d>4642&&d<4902))continue
     if(!clear(point(at(d),s*49),36))continue
     const h=10+5*sin(d)
@@ -518,12 +577,14 @@ function casetes(kit){
 }
 
 export function vallScenery(ctx){
-  return venue(ctx,d=>d>1300&&d<1500?0x536064:
+  const terrain=[]
+  const scenery=venue(ctx,d=>d>1300&&d<1500?0x536064:
     d>450&&d<1080?0x356958:d>2100&&d<2450?0xded5bf:
     d>=4892&&d<5011?0xfffdf4:d>3480&&d<3772?0xa9d3dc:Math.floor(d/42)%4?0xe7ded2:teal,
     d=>d<460||d>3782?0xd39b83:0xb8aa98,
     kit=>{
-      junctions(kit)
+      junctions(kit,terrain)
+      crossStreets(kit,terrain)
       neighbourhoods(kit)
       houses(kit)
       streetHouses(kit)
@@ -534,6 +595,7 @@ export function vallScenery(ctx){
       town(kit)
       centre(kit)
     })
+  return {...scenery,terrain}
 }
 
 // Street furniture is offset beyond the wall, including on the tight western turn.
@@ -617,7 +679,7 @@ function neighbourhoods(kit){
   for(let d=1180;d<1330;d+=6)wall(d,6,-13,1.3,4.5,1,0xab8766)
   for(let d=1360;d<1500;d+=22)lamp(d,-11.8,true)
   // Garden on Blasco Ibáñez between the two rows of houses.
-  for(let d=2196;d<2275;d+=4){
+  for(let d=2206;d<2258;d+=4){
     if(opening(d+2,1,12.6,1))continue
     wall(d,4,12.6,1.8,6,.58,white)
     if(d%16===4){

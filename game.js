@@ -727,7 +727,7 @@ function circuit() {
   if(monaco){
     monacoScenery({box,add,at,point,path,length})
   }else{
-    const {ys,step,left,top,cols,rows}=terrainGrid(path)
+    const {ys,step,left,top,cols,rows}=terrainGrid(custom?.terrain ? path.concat(custom.terrain) : path)
     const terrain=new T.PlaneGeometry(cols*step,rows*step,cols,rows)
     terrain.rotateX(-PI/2).translate(left+cols*step/2,0,top+rows*step/2)
     const pos=terrain.attributes.position
