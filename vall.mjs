@@ -23,6 +23,7 @@ function frontage({box,light},p,yaw){
 // Lay out whole rows between intersections. The orientation belongs to
 // the block, independently of the rounded line driven through the turn.
 function streetHouses(kit){
+  const fronts=[]
   const plaster=[0xfff3db,0xd18c60,0xecc379,0xf4debc,0xc0d9e8,0xfffcf4,0xe3aa93]
   function row(start,end,s,p,q){
     const dx=q.x-p.x,dz=q.z-p.z
@@ -36,6 +37,7 @@ function streetHouses(kit){
       center.y=kit.at(d).y
       const front=frontage(kit,center,yaw)
       if(obstructs(kit.axes,front.pos(0,0,-5),yaw,w,10))continue
+      if(!(d>2348&&d<2400&&s<0))fronts.push({center,w,c:cos(yaw),s:sin(yaw)})
       const {part,detail}=front
       // The right side of Mestre Chapí is a single high enclosure.
       if(start===2112&&s>0){
@@ -162,6 +164,32 @@ function streetHouses(kit){
     return new T.Vector3(east,0,south)
   }
   for(const [a,b,s,x,z,u,v] of blocks)row(a,b,s,local(x,z),local(u,v))
+  fenceOpenings(kit,fronts)
+}
+
+// Use the collision boundary itself, including on the rounded corners
+// where the straight rows of houses recede from the racing surface.
+function fenceOpenings({walls,profile,box,inStreet},fronts){
+  const closed=(x,z)=>fronts.some(f=>{
+    const u=x-f.center.x,v=z-f.center.z
+    return Math.abs(u*f.s+v*f.c)<2.8 && Math.abs(u*f.c-v*f.s)<f.w/2+.24
+  })
+  const steel=0x343d49
+  walls.segments.forEach((pair,i)=>{
+    const d=(i+.5)*walls.step
+    const narrow=houseFront(profile,d)
+    for(const {p,q} of pair){
+      const x=(p.x+q.x)/2,z=(p.z+q.z)/2,y=(p.y+q.y)/2
+      if(narrow?closed(x,z):!inStreet({x,z},.55))continue
+      const dx=q.x-p.x,dz=q.z-p.z,dy=q.y-p.y
+      const yaw=Math.atan2(-dz,dx),tilt=Math.atan2(dy,Math.hypot(dx,dz))
+      const rail=(h,height,t,color)=>box(x,y+h,z,Math.hypot(dx,dy,dz)+.02,height,t,color,tilt,yaw)
+      if(narrow)rail(.27,.58,.24,i%2?0xf9f3dc:0xbd3941)
+      rail(.66,.068,.09,steel)
+      rail(1.09,.09,.11,steel)
+      for(const r of [p,q])box(r.x,r.y+.73,r.z,.09,.79,.09,steel,0,yaw)
+    }
+  })
 }
 
 // Reserve the racing surface and kerbs at BOTH ends of a transverse
@@ -265,9 +293,9 @@ function crossStreets(kit,terrain){
 }
 
 function junctions(kit,terrain){
-  const {at,point,block,clear}=kit
+  const {at,point,clear}=kit
   for(const [d,s,k] of sideStreets){
-    const a=at(d),narrow=houseFront(kit.profile,d)
+    const a=at(d)
     const yaw=a.h+Math.atan2(s,-k)
     const {part,detail,pos}=frontage(kit,a,yaw)
     for(let i=24;i<=64;i+=10)terrain.push(pos(i,0,0))
@@ -294,12 +322,6 @@ function junctions(kit,terrain){
       }
     }
     if(end-start>4)for(let i=-3;i<=3;i++)detail(start+3,.055,i,2,.03,.48,0xece7dd)
-    // Bollards mark the closed course where there are no race barriers.
-    if(narrow)for(let j=-3;j<=3;j+=1.5){
-      const m=d+k*7.3+j,l=s*(section(kit.profile,m).edge+.53)
-      block(m,l,.42,.18,1.04,.18,0x323845)
-      block(m,l,.8,.2,.13,.2,0xffd351)
-    }
   }
 }
 
