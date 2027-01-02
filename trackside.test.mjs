@@ -53,10 +53,12 @@ if(id===44){
       z:a.p.z-i*Math.sin(a.yaw)+k*Math.cos(a.yaw),d:a.d,i
     })
   }
+  const fences=[]
   let surfaceCount=0
   const {vallScenery}=await import("./vall.mjs")
   const samples=curve.getSpacedPoints(Math.round(length))
   vallScenery({...ctx,path:curve.getSpacedPoints(2048),box(x,y,z,w,h,t,color,tilt,yaw=0){
+    if(color===0x343d49&&h===.09)fences.push({x,z})
     const pavement=surfaces.has(color)
     if(pavement)surfaceCount++
     else if(h<5||y-h/2>2)return
@@ -77,6 +79,16 @@ if(id===44){
     }
   }})
   assert.equal(surfaceCount,3*axes.length)
+  // Fence the open left side on approach to Mestre Chapí. Keep the
+  // continuous street frontage on Guzmán free of extra barriers.
+  const fenced=(d,l)=>fences.some(f=>{
+    const p=point(at(d),l)
+    return Math.hypot(p.x-f.x,p.z-f.z)<2
+  })
+  assert.ok(fenced(2065,-7.2))
+  assert.ok(!fenced(1780,-7.2))
+  for(const f of fences)assert.ok(walls.segments.some(pair=>pair.some(({p,q})=>
+    Math.hypot((p.x+q.x)/2-f.x,(p.z+q.z)/2-f.z)<.001)))
   // Andalusia is straight between the rounded junctions.
   for(let d=3260;d<=3740;d+=5)assert.ok(Math.abs(at(d).h-at(3500).h)<.0001)
   for(const d of [1780,2152,2370])for(const side of [-1,1]){
