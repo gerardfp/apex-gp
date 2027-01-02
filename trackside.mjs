@@ -35,6 +35,11 @@ export function buildWalls({profile,at,point,box,add,n,length,paint}){
       const w=Math.hypot(dx,dz),x=(p.x+q.x)/2,z=(p.z+q.z)/2,y=(p.y+q.y)/2
       const tilt=Math.atan2(dy,w),yaw=Math.atan2(-dz,dx)
       const bar=(h,height,depth,color)=>box(x,y+h,z,Math.hypot(w,dy)+.045,height,depth,color,tilt,yaw)
+      if(profile.railing?.(d,side,bar,(height,width,color)=>
+        box(p.x,p.y+height/2,p.z,width,height,width,color,0,yaw))){
+        pair.push({p,q})
+        continue
+      }
       if(profile.streetMouth?.({x,z})){
         // A low temporary closure leaves a clear sight line across the junction.
         bar(.18,.48,.28,i%2?0xf9f3dc:0xbd3941)
