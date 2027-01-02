@@ -1,3 +1,4 @@
+import {cityBlocks} from "./vall-city.mjs"
 import * as T from "three"
 import {vallPoint} from "./vall-layout.mjs"
 import {streets as sideStreets,opening,blocks,continuations} from "./vall-streets.mjs"
@@ -81,7 +82,7 @@ function streetHouses(kit){
       }
       const color=corner?0xffe6bb:brick?0xc47752:shops?0xe0a47d:
         start===2192?0xf0c277:start===2041&&s>0?0xd4ac84:
-        d>1495&&d<2040?[0xf6d8b7,0xb85e50,0xe29b74,0xa74740,0xdebe79,0xfff0d7,0xc18a6c][n%7]:plaster[n%7]
+        plaster[n%7]
       const trim=n%5?cream:blue,iron=0x343940
       part(0,h/2-1,-5,w+.04,h+2,10,color)
       part(0,h,-5,w+.12,.29,10.6,n%3?trim:tile)
@@ -110,19 +111,12 @@ function streetHouses(kit){
         detail(0,4.16,.71,w,.1,.09,iron)
         for(let k=-4;k<=4;k++)detail(k*w/9,3.76,.71,.06,.8,.07,iron)
       }
-      if(d<2040&&n%3!==1){
-        // Long, shallow iron balconies and slatted garage shutters on Guzmán.
-        detail(0,3.45,.42,w*.91,.2,.91,color)
-        detail(0,4.33,.84,w*.91,.09,.09,iron)
-        for(let j=-5;j<=5;j++)detail(j*w*.09,3.9,.84,.055,.86,.06,iron)
-        for(let j=1;j<6;j++)detail(w*.19,j*.41,.12,w*.47,.035,.04,iron)
-      }
       const bays=Math.max(1,Math.floor(w/2.5))
       for(let j=0;j<floors;j++)for(let k=0;k<bays;k++){
         const x=w*((k+.5)/bays-.5),y=4.75+3*j
         detail(x,y,.06,1.48,1.94,.09,trim)
         detail(x,y,.13,1.24,1.75,.08,(n+k+j)%4?0x344452:0xc2aa8c)
-        if(corner||brick||shops||d<2040||j||k!==Math.floor(bays/2)||w<4||n%3===1)continue
+        if(corner||brick||shops||j||k!==Math.floor(bays/2)||w<4||n%3===1)continue
         detail(x,3.55,.31,2.25,.18,.72,cream)
         detail(x,4.36,.63,2.25,.08,.08,iron)
         for(const t of [-1,0,1])detail(x+t,3.98,.63,.07,.8,.07,iron)
@@ -142,29 +136,14 @@ function streetHouses(kit){
       }
     }
   }
-  // Straight blocks of Guzmán, separated at Estrella, Buenos Aires,
-  // Calvari, General Picazo, La Unió and Concòrdia.
-  for(const s of [-1,1]){
-    const limits=[1494,1621,1736,1824-s*3,...(s>0?[1857]:[]),1884,2036]
-    for(let i=1;i<limits.length;i++){
-      const a=limits[i-1]+5,b=limits[i]-5
-      const edge=d=>kit.point(kit.at(d),s*(section(kit.profile,d).edge+.65))
-      // Move the entire row out to clear the widest point of the spline.
-      const p=edge(a),q=edge(b)
-      const normal=new T.Vector3(p.z-q.z,0,q.x-p.x).normalize().multiplyScalar(s)
-      let setback=0
-      for(let d=a;d<b;d+=2)setback=Math.max(setback,edge(d).sub(p).dot(normal))
-      p.addScaledVector(normal,setback)
-      q.addScaledVector(normal,setback)
-      row(a,b,s,p,q)
-    }
-  }
   function local(x,z){
     const [east,south]=vallPoint(x,z)
     return new T.Vector3(east,0,south)
   }
   for(const [a,b,s,x,z,u,v] of blocks)row(a,b,s,local(x,z),local(u,v))
+  const attachCity=cityBlocks(kit,fronts)
   fenceOpenings(kit,fronts)
+  return attachCity
 }
 
 // Use the collision boundary itself, including on the rounded corners
@@ -249,51 +228,24 @@ function crossStreets(kit,terrain){
     for(let i=-4;i<=4;i++)part(Math.max(9,start+4),.088,i,2.4,.03,.48,0xece7dd)
     for(const s of [-1,1]){
       part(mid,-.51,s*6,end-start,1.2,2.1,0xc3b2a1)
+      if(d!==1005)continue
       for(let j=0;j<4;j++){
         const q=pos(14+j*17,0,s*13)
         if(!kit.clear(q,18)||obstructs(kit.axes,q,yaw,17,12))continue
         const house=frontage(kit,q,yaw+(s>0?PI:0))
-        if(d===1005){
-          house.part(0,.1,5.5,17,3,.6,0xfff6df)
-          house.part(0,2,4.9,17,1.6,1.7,0x567839)
-          if(j%2){
-            house.part(0,1.5,-1,12,7,9,cream)
-            for(const k of [-1,1])house.part(k*3.1,5.9,-1,6.8,.4,10,tile,-k*.32)
-          }
-          continue
+        house.part(0,.1,5.5,17,3,.6,0xfff6df)
+        house.part(0,2,4.9,17,1.6,1.7,0x567839)
+        if(j%2){
+          house.part(0,1.5,-1,12,7,9,cream)
+          for(const k of [-1,1])house.part(k*3.1,5.9,-1,6.8,.4,10,tile,-k*.32)
         }
-        const h=7+3*((d+j+s)%3)
-        house.part(0,h/2-2,0,17,h+4,12,[cream,0xe29d74,0xc0d0d5,0xf5c587][(d+j+s)%4])
-        house.detail(0,h,0,17.4,.37,12.5,tile)
-        for(let y=1.6;y<h;y+=3){
-          for(const z of [-4,0,4])house.detail(s*8.56,y,z,.17,2,1.8,0x354956)
-          for(const k of [-6,-2,2,6])house.detail(k,y,6.08,1.9,2,.18,0x3e5164)
-          house.detail(0,y-1.1,6.16,16.9,.18,.46,cream)
-        }
-      }
-    }
-    if(d===1005)continue
-    // A recessed city block closes the view down the side street.
-    const q=pos(86,0,0)
-    if(!kit.clear(q,32)||obstructs(kit.axes,q,yaw-PI/2,49,14))continue
-    const back=frontage(kit,q,yaw-PI/2)
-    // Vary the skyline seen straight ahead through the turn.
-    for(const k of [-1,0,1]){
-      const x=k*16,levels=2+(d+k)%3+(d===5102?1:0),h=levels*3.1+.6
-      const color=[0xe8c384,0xe3aa93,0xffeed3,0xbc7752][(d+k)%4]
-      back.part(x,(h-5)/2,0,16,h+5,14,color)
-      back.detail(x,h,0,16.3,.33,14.4,tile)
-      for(let j=0;j<levels;j++){
-        const y=1.53+3.1*j
-        for(const lane of [-5,0,5])back.detail(x+lane,y,7.09,j?2.1:3.75,j?1.92:2.91,.24,0x394550)
-        if(j)back.detail(x,y-1.08,7.3,14,.22,.85,cream)
       }
     }
   }
 }
 
 function junctions(kit,terrain){
-  const {at,point,clear}=kit
+  const {at,point}=kit
   for(const [d,s,k] of sideStreets){
     const a=at(d)
     const yaw=a.h+Math.atan2(s,-k)
@@ -305,140 +257,16 @@ function junctions(kit,terrain){
     part(mid,-.32,0,end-start,.72,7.6,0x535363)
     for(const side of [-1,1]){
       part(mid,-.27,side*4.55,end-start,.72,1.55,0xd4b69d)
-      for(const x of [25,41,57]){
-        // The bank occupies the first plot on the plaza side of Xacó.
-        if(d===4770&&s===1&&side===-1&&x===25)continue
-        const q=pos(x,0,side*10)
-        if(!clear(q,21)||obstructs(kit.axes,q,yaw,16,9))continue
-        const row=frontage(kit,q,yaw+(side>0?PI:0))
-        const h=7+3*((d+x+side)%3)
-        row.part(0,h/2-2,0,16,h+4,9,[cream,0xe29d74,0xc0d0d5,0xf5c587][(d+Math.ceil(x/8)+side)%4])
-        row.detail(0,h,0,16.3,.4,9.5,tile)
-        row.detail(0,1.28,4.59,6,2.7,.2,0x615753)
-        for(let y=4.8;y<h;y+=3){
-          for(const u of [-5,0,5])row.detail(u,y,4.59,2.2,1.9,.2,0x384a57)
-          row.detail(0,y-1.1,4.8,15.9,.22,.78,cream)
-        }
-      }
     }
     if(end-start>4)for(let i=-3;i<=3;i++)detail(start+3,.055,i,2,.03,.48,0xece7dd)
   }
 }
 
-// Sant Josep sits above the CV-230 cutting. Extend the existing walls
-// down through the lower verge without moving the roof or adding faces.
-const cuttingDepth=20
-
-function houses(kit){
-  const {at,point,clear,night}=kit
-  const plaster=[0xfff3db,0xd18c60,0xecc379,0xf4debc,0xc0d9e8,0xfffcf4,0xe3aa93]
-  const iron=0x32353c
-  for(const s of [-1,1]){
-    let index=0
-    // Distances wrap through the start line on Sud-oest.
-    for(let d=1100;d<5842;){
-      const paseo=d>5142
-      const avenue=paseo||d>3782||d>2480&&d<2670
-      const w=avenue?16:8+(index*7)%5
-      const n=index+++(s<0?3:0)
-      const mid=d+w/2
-      d+=w+(n%9===0?5:.05)
-      const inRange=(start,end)=>mid>=start&&mid<end
-      if(inRange(1497,2534)||inRange(5044,5172)||inRange(4672,5012)||inRange(3512,3922)||inRange(2940,3060)||inRange(1350,1490))continue
-      if(s>0&&(inRange(1120,1190)||inRange(1270,1570)||inRange(2110,2280)||
-          inRange(2670,3200)||inRange(4062,4372)))continue
-      if(s<0&&(inRange(1180,1330)||inRange(1970,2060)||inRange(2750,3170)||inRange(3200,3260)))continue
-      if(inRange(3280,3348))continue
-      const a=at(mid),offset=paseo&&s<0?33:avenue?20:17.2
-      if(opening(mid,s,offset,w/2-.6))continue
-      const p=point(a,s*offset)
-      if(!clear(p,Math.hypot(w/2,6.65)+8.15)||obstructs(kit.axes,p,a.h,w,11))continue
-      const {part,detail}=frontage(kit,p,a.h+(s<0?PI:0))
-      // Whitewashed townhouses with indigo surrounds, inspired by Casa Azul.
-      if(!avenue&&n%19===2&&mid>1580&&mid<2490){
-        part(0,2,0,w,10,11,0xfffaeb)
-        part(0,7,0,w+.55,.4,12,tile)
-        detail(0,.62,5.55,w,1.24,.15,blue)
-        for(const x of [-w*.32,0,w*.32]){
-          detail(x,4.85,5.61,1.74,2.52,.23,blue)
-          detail(x,4.85,5.76,1.41,2.24,.15,x===0?0x62402c:0x294364)
-          detail(x,1.37,5.65,1.94,2.75,.3,blue)
-          detail(x,1.37,5.84,1.58,2.53,.1,0x67412d)
-        }
-        for(let i=0;i<9;i++){
-          const t=PI*(i+.5)/9
-          detail(.84*cos(t),2.72+.84*sin(t),5.72,.24,.35,.3,blue,t)
-        }
-        detail(0,3.55,6.1,3.8,.25,1.4,cream)
-        detail(0,4.4,6.75,3.8,.11,.11,iron)
-        for(let i=-4;i<=4;i++)detail(.44*i,4,6.75,.07,.8,.07,iron)
-        continue
-      }
-      const floors=inRange(1490,1550)?4:avenue?(mid>3892&&mid<4472?1+n%5:3+n%3):1+n%2
-      const facade=inRange(1490,1550)?0x96a96e:inRange(2090,2150)&&s<0?0x9b4850:
-        inRange(2300,2370)&&s<0?0x5671ba:paseo?[0xeead92,0xffd69f,0xe7be96,0xffefcf][n%4]:plaster[n%7]
-      const h=3.6+floors*3.1,accent=n%5===0?blue:0x9b6b46
-      const depth=inRange(1100,1350)?cuttingDepth:4
-      part(0,(h-depth)/2,0,w,h+depth,11,facade)
-      part(0,h,0,w+.4,.38,11.8,n%3?cream:tile)
-      if(n%3===0){
-        part(w*.2,h+.9,0,w*.45,1.8,5,cream)
-        part(w*.2,h+1.9,0,w*.5,.25,5.4,tile)
-      }
-      detail(0,.5,5.55,w,1,.15,n%5?0x998477:blue)
-      const bays=avenue?4:3
-      for(let j=0;j<floors;j++){
-        const y=4.8+j*3.1
-        for(let i=0;i<bays;i++){
-          const x=w*((i+.5)/bays-.5),shut=(i+n+j*2)%4===0
-          const balcony=!shut&&(avenue?i%2===0:i===1&&j===0)
-          detail(x,y,5.58,1.65,balcony?2.45:1.75,.16,shut?0xb7aa94:night&&(i+j+n)%3?0xffdb94:0x273440)
-          detail(x,y+.99,5.7,1.95,.19,.28,n%5?0xf9e7ce:blue)
-          if(!balcony)continue
-          detail(x,y-1.24,6,2.85,.21,1.15,cream)
-          detail(x,y-.49,6.54,2.85,.1,.1,iron)
-          for(const k of [-1,0,1])detail(x+1.34*k,y-.86,6.54,.08,.8,.09,iron)
-        }
-      }
-      if(avenue&&n%3!==1&&(!paseo||n%4===0)){
-        detail(0,1.45,5.62,w-2,2.9,.2,0x263e48)
-        detail(0,3.05,6.35,w-1,.42,1.85,n%2?teal:tile)
-        for(const x of [-4,0,4])detail(x,1.4,5.8,.18,2.8,.16,cream)
-      }else{
-        detail(-w*.24,1.5,5.65,2.1,3,.25,0x67412d)
-        detail(w*.19,1.38,5.68,w*.39,2.75,.25,n%2?0xa3978a:0x5b5750)
-        detail(-w*.24,3.1,5.75,2.6,.24,.45,accent)
-      }
-    }
-  }
-}
-
-function streets({at,point,block,light,clear,box,add,trees,axes}){
-  const stucco=[0xf1ba83,0xffe8c1,0xe29b81,0xf5cd8c,0xa9d0c3,0xf3dbbf]
+function streets({at,point,light,clear,box,add,trees,axes}){
   for(const s of [-1,1]){
     trees(s>0?675:475,755,s,16)
-    trees(2700,3070,s,26)
+    if(s<0)trees(2700,2990,s,19)
   }
-  // Lower blocks behind the first row keep the town visible at junctions.
-  for(let d=1500;d<5162;d+=32)for(const s of [-1,1]){
-    if(opening(d,s,49,15))continue
-    if(d>4882&&d<5172||d>2010&&d<2534)continue
-    if(s===1&&(d<1750||d>3992&&d<4492||d>4642&&d<4902))continue
-    if(!clear(point(at(d),s*49),36)||obstructs(axes,point(at(d),s*49),at(d).h,31,21))continue
-    const h=10+5*sin(d)
-    block(d,s*49,h/2-3,31,h+6,21,stucco[d%5])
-    block(d,s*49,h,32,.65,22,tile)
-    for(let i=3;i<h;i+=3)block(d,s*38,i,27,1.3,.55,0x596572)
-  }
-  // Lower roofline beneath the bell tower, leaving an open view from Cor de Jesús.
-  for(let d=4032;d<4482;d+=19){
-    if(opening(d,1,38,9)||obstructs(axes,point(at(d),38),at(d).h,19,17))continue
-    const h=7+2*sin(d)
-    block(d,38,h/2-2,19,h+4,16,stucco[d%6])
-    block(d,38,h,19.5,.7,17,tile)
-    block(d,29.9,4,13,1.8,.4,0x405566)
-  }
-
   trees(1340,1480,-1,23)
   // Layer the banks of Aigualit with coarse bushes behind the masonry.
   for(let d=1230;d<1650;d+=9){
@@ -448,21 +276,6 @@ function streets({at,point,block,light,clear,box,add,trees,axes}){
       if(!clear(p,15))continue
       const r=l===18?1.9:4+2*sin(d)
       add(new T.IcosahedronGeometry(r,0),d%2?0x718639:0x537043,p.x,p.y+r*.48,p.z)
-    }
-  }
-  // Keep the skyline on the town side of Aigualit. The opposite bank
-  // is the open ravine visible from the CV-230, not another urban block.
-  for(let d=1350;d<1620;d+=17){
-    const p=point(at(d),-93)
-    if(!clear(p,30)||obstructs(axes,p,at(d).h,18,18))continue
-    const h=14+5*cos(d)
-    block(d,-93,(h-cuttingDepth)/2,18,h+cuttingDepth,18,stucco[d%6])
-    block(d,-93,h,18.3,.52,18.5,tile)
-    for(let y=3;y<h-1;y+=3.5)for(const x of [-6,0,6]){
-      const window=point(at(d),-83.91,y)
-      window.x+=x*cos(at(d).h)
-      window.z-=x*sin(at(d).h)
-      light(window,2.2,1.7,.24,at(d).h,0x535f64)
     }
   }
   // Orange groves on the western approach and a broken mountain skyline.
@@ -816,7 +629,7 @@ function casetes(kit){
 }
 
 export function vallScenery(ctx){
-  let attachBank
+  let attachBank,attachCity
   const terrain=[]
   const axes=streetAxes(ctx.at)
   const inStreet=(p,margin=0)=>axes.some(a=>a.contains(p,margin))
@@ -844,8 +657,7 @@ export function vallScenery(ctx){
       junctions(kit,terrain)
       crossStreets(kit,terrain)
       neighbourhoods(kit)
-      houses(kit)
-      streetHouses(kit)
+      attachCity=streetHouses(kit)
       casetes(kit)
       streets(kit)
       // Grade a shallow channel between the bridge and the far bank.
@@ -871,6 +683,7 @@ export function vallScenery(ctx){
   return {...scenery,terrain,attach(world){
     scenery.attach(world)
     attachBank(world)
+    attachCity(world)
   }}
 }
 
@@ -1023,6 +836,11 @@ function neighbourhoods(kit){
     }
   }
   for(let d=2500;d<2720;d+=14)for(const s of [-1,1])tree(d,s*12.7)
+  // Segorbe: red cycle track and clipped trees opposite the retaining wall.
+  for(let d=2700;d<2960;d+=5){
+    wall(d,5,-12.1,.035,.11,2.1,0xb85e50)
+    if(d%15===0)tree(d,-14.5,2.35)
+  }
   // Raised frontage and stone retaining wall on the descent from Segorbe.
   for(let d=2690;d<3190;d+=6){
     const stonework=d<3010
@@ -1030,10 +848,6 @@ function neighbourhoods(kit){
     block(d,14,4.9,.12,2,.12,iron)
     block(d,14,5.8,6.35,.1,.1,iron)
     if(stonework)for(let j=0;j<4;j++)block(d+sin(d+j)*2,13.46,.65+j*.9,1.4,.51,.11,j%2?0xa48064:0xc9a480,0,true)
-    if(d%30===20){
-      block(d,27,9,29,18,18,d%60===20?0xda9573:cream)
-      for(let j=0;j<4;j++)block(d,17.8,6+j*3,25,1.6,.5,0x385062)
-    }
   }
   // The grey commercial hall and low workshops at the start of Andalusia.
   for(const s of [-1,1]){
@@ -1041,6 +855,17 @@ function neighbourhoods(kit){
     block(2995,s*26,9.5,64,.55,24,white)
     for(let i=-2;i<=2;i++)block(2995+i*11,s*14.3,2.4,8,5,.38,0x40525b)
     block(2995,s*14,6,60,.5,.5,s<0?0xe04832:white)
+  }
+  // White boundary behind the western ramp. Keep both street mouths clear.
+  for(let d=3278;d<3390;d+=4){
+    if(kit.inStreet(point(at(d+2),-15.6),2.3))continue
+    wall(d,4,-15.6,1,5.2,.65,0xfffdf5)
+    wall(d,4,-15.6,3.65,.18,.86,0xdedbcf)
+    if(d%12===2){
+      const p=point(at(d),-17.5,4.45)
+      add(new T.DodecahedronGeometry(2.8).scale(1.35,1,1),
+        d%24===2?0x527f38:0x456433,p.x,p.y,p.z)
+    }
   }
   // Green pedestrian bridge and twin ramps at C. Andalucía, 59.
   const bridge=3318,green=0x176048
