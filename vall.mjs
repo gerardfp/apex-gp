@@ -278,6 +278,8 @@ function junctions(kit,terrain){
     for(const side of [-1,1]){
       part(mid,-.27,side*4.55,end-start,.72,1.55,0xd4b69d)
       for(const x of [25,41,57]){
+        // The bank occupies the first plot on the plaza side of Xacó.
+        if(d===4770&&s===1&&side===-1&&x===25)continue
         const q=pos(x,0,side*10)
         if(!clear(q,21)||obstructs(kit.axes,q,yaw,16,9))continue
         const row=frontage(kit,q,yaw+(side>0?PI:0))
@@ -519,7 +521,7 @@ function churches({at,point,add,box}){
 }
 
 // The blocks around Plaça de la Pau follow the street grid rather than
-// the racing arc. Keep the forecourt open in front of the clock tower.
+// the racing arc. Keep the forecourt open in front of the bank.
 function centre(kit){
   const origin=kit.at(4802)
   const stucco=[0xf1ba87,0xffefd6,0xc97958,0xffda92,0xacc5c8,0xe89c7c]
@@ -563,7 +565,7 @@ function centre(kit){
   for(let i=0;i<8;i++){
     const x=117-i*14
     if(!opening(4684+14*i,-1,25,5))building(x,25-x*.133,PI+.132,4684+14*i,14,3+i%3,i)
-    if(!opening(4684+14*i,1,34,5))building(x,-34-x*.133,.132,4684+14*i,14,i>=6?2:2+(i*2)%3,i+4)
+    if(i<7&&!opening(4684+14*i,1,34,5))building(x,-34-x*.133,.132,4684+14*i,14,i>=6?2:2+(i*2)%3,i+4)
   }
   // Chamfered corner on the inside, opposite the fountain.
   building(2,31,-2.36,4820,14,3,7)
@@ -594,64 +596,84 @@ function centre(kit){
   }
 }
 
-function town(kit){
+// Grey granite bays on Cor de Jesús and a pale, chamfered name panel
+// facing approaching drivers. Local +X runs back towards the side street.
+function cajaSanIsidro(kit){
+  const a=kit.at(4794),yaw=kit.at(4775).h
+  const face=frontage(kit,kit.point(a,24),yaw)
+  const {part,detail}=face
+  const granite=0x747875,base=0x454947,stone=0xc9c5b7,glass=0x334651
+  part(-3,6,0,22,22,16,granite)
+  part(11,6,-3,6,22,10,granite)
+  const angle=yaw+PI/4
+  const corner=frontage(kit,face.pos(11,0,5),angle)
+  const width=6*Math.SQRT2
+  corner.part(0,6,-2.14,width,22,4.32,granite)
+  // Recessed windows between paired vertical ribs.
+  part(-3,2,8.05,22,4.8,.24,base)
+  for(let i=0;i<5;i++){
+    const x=-11.8+4.4*i
+    for(const y of [6.25,10,13.75]){
+      detail(x,y,8.11,3.54,2.1,.2,glass)
+      detail(x,y-1.42,8.17,3.55,.76,.26,stone)
+      detail(x,y,8.25,.12,2.1,.1,base)
+    }
+    part(x,2,8.22,3.4,2.38,.18,0x263e40)
+    for(const k of [-1,1])part(x+k*1.93,8,8.43,.41,17.1,.91,granite)
+  }
+  for(const s of [-1,1]){
+    for(const z of [-5.5,-1]){
+      for(const y of [6.25,10,13.75]){
+        detail(s*14.08,y,z,.22,2.24,3.56,glass)
+        detail(s*14.15,y-1.37,z,.3,.64,3.56,stone)
+      }
+      part(s*14.42,10.48,z-2,.94,12.5,.58,granite)
+    }
+  }
+  part(-3,16.9,8.38,22.6,.64,1.64,stone)
+  part(0,16.9,-3,29.8,.64,10.6,stone)
+  part(-3,17.38,-1,20,.54,11,base)
+  corner.part(0,10.52,.23,width,12.4,.51,0xf5f2e7)
+  for(const k of [-1,1])corner.part(k*3.76,10.52,.5,.54,12.4,.67,granite)
+  corner.part(0,16.9,.45,width+.96,.64,1.55,stone)
+  corner.part(0,4.46,.39,width,.34,1.23,stone)
+  corner.part(0,1.91,.1,width,4.7,.32,base)
+  corner.detail(-1.78,2.29,.3,2.65,1.94,.18,glass)
+  // Glazed entrance and terrace on the short side of the building.
+  part(14.1,2,-3,.34,5.2,10,base)
+  for(let j=0;j<4;j++){
+    part(14.36,2.41,.4-j*2.25,.22,3.4,2.05,0x254d45)
+    part(14.36+j*.51,.32-j*.14,-3,.63,1.14-j*.23,9.7,stone)
+  }
+  part(15,4.51,-3,2.71,.48,10.5,stone)
+  part(16.1,5.05,-3,.5,.63,10,0x62823f)
+  return world=>{
+    const canvas=document.createElement("canvas")
+    canvas.width=256;canvas.height=512
+    const ctx=canvas.getContext("2d")
+    ctx.fillStyle="#f5f2e7";ctx.fillRect(0,0,256,512)
+    ctx.textAlign="center";ctx.fillStyle="#454947"
+    for(const [text,y,size] of [["CAJA",145,54],["RURAL",211,54],["SAN ISIDRO",262,36]]){
+      ctx.font="900 "+size+"px sans-serif"
+      ctx.fillText(text,128,y,240)
+    }
+    ctx.fillRect(27,362,202,85)
+    ctx.fillStyle="#fff";ctx.font="bold 21px sans-serif";ctx.fillText("San Isidro",128,411)
+    const map=new T.CanvasTexture(canvas)
+    map.colorSpace=T.SRGBColorSpace
+    const panel=new T.Mesh(new T.PlaneGeometry(5.8,11.6),new T.MeshBasicMaterial({map}))
+    panel.position.copy(corner.pos(0,10.5,.51))
+    panel.rotation.y=angle
+    world.add(panel)
+  }
+}
+
+function plaza(kit){
   const {at,point,box,add}=kit
   const p=point(at(4802),39),yaw=.72
-  const {part,detail,pos}=frontage(kit,p,yaw)
-  const plaster=0xfff8e6,trim=0x938e81,glass=0x354351
-  const round=(x,y,z,r,depth,color)=>{
-    const q=pos(x,y,z)
-    add(new T.CylinderGeometry(r,r,depth,16),color,q.x,q.y,q.z,0,yaw,PI/2)
-  }
-  part(0,6,0,29,25,15,plaster)
-  part(9.6,21,0,10,14,15,plaster)
-  for(const side of [-1,1]){
-    for(const y of [2,8,14,21]){
-      if(side<0&&y>14)continue
-      for(const z of [-4,1,5]){
-        detail(side*14.64,y,z,.27,3,2,glass)
-        detail(side*14.82,y+1.6,z,.6,.36,2.5,trim)
-        detail(side*14.82,y-1.6,z,.6,.26,2.5,trim)
-      }
-    }
-  }
-  for(const [x,y,w] of [[-5,18.6,20],[9.6,28,11]]){
-    part(x,y,0,w,.72,16,trim)
-    part(x,y+1,7.65,w,.28,.35,trim)
-    for(const i of [-1,1]){
-      part(x+i*(w/2-.65),y+1,7.5,.75,2,.75,trim)
-      const q=pos(x+i*(w/2-.65),y+2.35,7.5)
-      add(new T.OctahedronGeometry(.73),stone,q.x,q.y,q.z)
-    }
-  }
-  for(const x of [-9.6,0,9.6]){
-    part(x,2,7.6,4.2,5,.31,glass)
-    part(x,8.5,7.6,3.8,3.7,.3,glass)
-    round(x,10.35,7.65,1.9,.26,glass)
-    for(let i=0;i<10;i++){
-      const t=(i+.5)*PI/10
-      part(x+2.18*cos(t),10.35+2.18*sin(t),7.92,.5,.75,.32,trim,t)
-    }
-  }
-  for(const [x,y,w] of [[0,6,28],[-9.6,13,6],[9.6,13,6],[9.6,20,5]]){
-    if(y>6){
-      part(x,y+2,7.66,3.4,3.65,.4,glass)
-      part(x,y+4,7.95,4.25,.4,.82,trim)
-      part(x,y+2,7.92,.18,3.6,.18,cream)
-    }
-    part(x,y,8.5,w,.48,2.6,trim)
-    part(x,y+1.4,9.7,w,.26,.25,trim)
-    for(let i=.25;i<w;i+=.55)detail(x-w/2+i,y+.7,9.7,.21,1.3,.25,0xcac2af)
-  }
-  round(9.6,26,7.85,1.28,.6,glass)
-  round(9.6,26,8.2,1.04,.2,cream)
-  detail(9.6,26.38,8.35,.13,.8,.05,glass)
-  detail(9.95,26,8.35,.8,.13,.05,glass)
-  for(const [x,c] of [[-4,0xe23541],[0,0xf5c62a],[4,blue]]){
-    part(x,9,10,.11,6,.11,trim)
-    part(x+.87,10.8,10,1.7,2.6,.14,c)
-  }
-  // Frame the plaza with a continuous frontage behind the clock tower.
+  const {pos}=frontage(kit,p,yaw)
+  const trim=0x938e81,glass=0x354351
+  // Back row beyond the square.
   for(let i=-5;i<=5;i++){
     const q=pos(i*17,0,-38)
     if(!kit.clear(q,23)||obstructs(kit.axes,q,yaw,17,12))continue
@@ -695,7 +717,7 @@ function town(kit){
     if(kit.clear(hedge,12))kit.block(d,13.5,.44,9.6,1.05,1.7,0x4c762b)
   }
   // Two-tier fountain on the square.
-  const f=pos(0,0,19)
+  const f=pos(-10,0,15)
   for(const [y,r,h,c] of [[.35,5,.8,trim],[.78,4.6,.14,0x53b0bb],[1.6,.83,2,stone],[2.5,2.7,.54,trim],[3.3,.56,1.3,stone],[4,1.4,.4,trim]])
     add(new T.CylinderGeometry(r,r*.85,h,16),c,f.x,f.y+y,f.z)
   for(let i=0;i<12;i++){
@@ -764,6 +786,7 @@ function casetes(kit){
 }
 
 export function vallScenery(ctx){
+  let attachBank
   const terrain=[]
   const axes=streetAxes(ctx.at)
   const inStreet=(p,margin=0)=>axes.some(a=>a.contains(p,margin))
@@ -784,10 +807,14 @@ export function vallScenery(ctx){
       streets(kit)
       aqueduct(kit)
       churches(kit)
-      town(kit)
+      attachBank=cajaSanIsidro(kit)
+      plaza(kit)
       centre(kit)
     })
-  return {...scenery,terrain}
+  return {...scenery,terrain,attach(world){
+    scenery.attach(world)
+    attachBank(world)
+  }}
 }
 
 // Street furniture is offset beyond the wall, including on the tight western turn.
