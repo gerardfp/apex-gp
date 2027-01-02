@@ -394,7 +394,7 @@ function houses(kit){
 function streets({at,point,block,light,clear,box,add,trees,axes}){
   const stucco=[0xf1ba83,0xffe8c1,0xe29b81,0xf5cd8c,0xa9d0c3,0xf3dbbf]
   for(const s of [-1,1]){
-    trees(475,755,s,16)
+    trees(s>0?675:475,755,s,16)
     trees(2700,3070,s,26)
   }
   // Lower blocks behind the first row keep the town visible at junctions.
@@ -428,12 +428,20 @@ function streets({at,point,block,light,clear,box,add,trees,axes}){
       add(new T.IcosahedronGeometry(r,0),d%2?0x718639:0x537043,p.x,p.y+r*.48,p.z)
     }
   }
-  for(const s of [-1,1])for(let d=1350;d<1620;d+=17){
-    const p=point(at(d),s*93)
-    if(!clear(p,30))continue
-    const h=14+6*cos(d)
-    block(d,s*93,(h-cuttingDepth)/2,18,h+cuttingDepth,18,stucco[d%6])
-    block(d,s*93,h,18.3,.52,18.5,tile)
+  // Keep the skyline on the town side of Aigualit. The opposite bank
+  // is the open ravine visible from the CV-230, not another urban block.
+  for(let d=1350;d<1620;d+=17){
+    const p=point(at(d),-93)
+    if(!clear(p,30)||obstructs(axes,p,at(d).h,18,18))continue
+    const h=14+5*cos(d)
+    block(d,-93,(h-cuttingDepth)/2,18,h+cuttingDepth,18,stucco[d%6])
+    block(d,-93,h,18.3,.52,18.5,tile)
+    for(let y=3;y<h-1;y+=3.5)for(const x of [-6,0,6]){
+      const window=point(at(d),-83.91,y)
+      window.x+=x*cos(at(d).h)
+      window.z-=x*sin(at(d).h)
+      light(window,2.2,1.7,.24,at(d).h,0x535f64)
+    }
   }
   // Orange groves on the western approach and a broken mountain skyline.
   for(let d=540;d<1100;d+=18){
@@ -790,7 +798,20 @@ export function vallScenery(ctx){
   const terrain=[]
   const axes=streetAxes(ctx.at)
   const inStreet=(p,margin=0)=>axes.some(a=>a.contains(p,margin))
-  const profile={...ctx.profile,streetMouth:p=>inStreet(p,.55)}
+  const profile={...ctx.profile,streetMouth:p=>inStreet(p,.55),
+    railing(d,side,bar,post){
+      if(d<475||d>=675)return false
+      if(side>0){
+        bar(.06,.19,.38,0xc58b79)
+        for(const y of [.36,.65,.94,1.23])bar(y,.062,.07,0x19564b)
+        post(1.34,.12,0x19564b)
+      }else{
+        bar(.78,.28,.18,0xf3eee1)
+        post(.8,.14,0xe5e2d9)
+      }
+      return true
+    }
+  }
   const scenery=venue({...ctx,profile,axes,inStreet},d=>d>1300&&d<1500?0x536064:
     d>450&&d<1080?0x356958:d>2100&&d<2450?0xded5bf:
     d>=4892&&d<5011?0xfffdf4:d>3480&&d<3772?0xa9d3dc:Math.floor(d/42)%4?0xe7ded2:teal,
@@ -805,6 +826,20 @@ export function vallScenery(ctx){
       streetHouses(kit)
       casetes(kit)
       streets(kit)
+      // Grade a shallow channel between the bridge and the far bank.
+      for(let d=478;d<667;d+=9){
+        const a=kit.at(d)
+        const depth=3.6*Math.sin(PI*(d-478)/189)
+        terrain.push(kit.point(a,58,-depth))
+        for(const l of [18,34,54]){
+          const r=1.9+1.15*(1+sin(d+l))
+          const p=kit.point(a,l+4*cos(d*l))
+          if(!kit.clear(p,14))continue
+          kit.add(new T.IcosahedronGeometry(1,0).scale(r,1.35*r,r),
+            [0x78813c,0x626e2e,0x919345][((d-478)/9+l)%3],
+            p.x,p.y-.85-depth*(l/58),p.z)
+        }
+      }
       aqueduct(kit)
       churches(kit)
       attachBank=cajaSanIsidro(kit)
@@ -868,7 +903,7 @@ function neighbourhoods(kit){
     block(d,-18,-.71,12.4,1.55,13,0xc79578)
   }
   // CV-230 railing, clipped hedges, and villas below the rocky ridgeline.
-  for(let d=480;d<810;d+=6){
+  for(let d=678;d<810;d+=6){
     block(d,12.6,1.1,.13,3,.13,teal)
     block(d,12.6,2.4,6.2,.11,.15,teal)
     if(d%30===0)lamp(d,13.2)
@@ -884,7 +919,7 @@ function neighbourhoods(kit){
     const h=7+2*sin(d)
     add(new T.IcosahedronGeometry(1,0).scale(8,h,8),d%3?0xa36946:0xb1895f,p.x,p.y-1,p.z)
     add(new T.IcosahedronGeometry(3,0),0x7a843e,p.x,p.y+h-2,p.z)
-    if(s===1&&d%24===3){
+    if(s===1&&d>=704&&d%24===3){
       const roof=h+3
       block(d,26,(roof-5)/2,10,roof+5,9,cream)
     }
