@@ -1,3 +1,4 @@
+import {startLights,lightSeconds} from "./start-lights.mjs"
 import {instruments,paintDashboard,towerStart} from "./dashboard.mjs"
 import {sample,pose,readGhost} from "./ghost.mjs"
 import {vallScenery} from "./vall.mjs"
@@ -1064,7 +1065,7 @@ function resetGrid(){
   for(const car of [me,...rivals])initTiming(car,totalLaps*length)
   $("#split").textContent=""
   time = 0
-  count = 3
+  count = lightSeconds
   last = performance.now()
   frame(last)
 }
@@ -1259,7 +1260,7 @@ function frame(now) {
     display.texture.needsUpdate=true
     display.last=data
   }
-  msg.textContent=count>0?Math.ceil(count):time<.8?"¡YA!":""
+  startLights(msg,count,time)
   $("#boost").style.setProperty("--k", me.k + "%")
   if (osc) {
     osc.frequency.value = 64 + (Math.abs(me.speed) % 23) * 5 + Math.abs(me.speed) * 1.7
