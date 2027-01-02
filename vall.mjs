@@ -37,7 +37,38 @@ function streetHouses(kit){
       const front=frontage(kit,center,yaw)
       if(obstructs(kit.axes,front.pos(0,0,-5),yaw,w,10))continue
       const {part,detail}=front
-      const floors=n%3===0?2:1,h=3.45+3*floors
+      // The right side of Mestre Chapí is a single high enclosure.
+      if(start===2112&&s>0){
+        part(0,.35,-.28,w+.08,6.1,.55,0xf6f0de)
+        part(0,4.35,-.28,w+.08,1.95,.55,0xb4a38b)
+        part(0,5.34,-.28,w+.1,.16,.68,0x806f60)
+        if(i%3===1){
+          const q=front.pos(0,5,-3)
+          kit.add(new T.DodecahedronGeometry(3),0x466731,q.x,q.y,q.z)
+        }
+        continue
+      }
+      // Weathered workshops, with high barred windows just before the turn.
+      if(start===2070||start===2150){
+        const sand=start===2070
+        part(0,2.4,-5,w+.08,10,10,sand?0xbfa07b:0xeee7d9)
+        part(0,7.42,-5,w+.15,.28,10.45,tile)
+        part(0,.3,.04,w,.85,.1,0xab9a84)
+        if(!sand){
+          part(0,1.62,.08,w*.65,3.38,.14,i%2?0x8fa39e:0x905344)
+          for(let k=-3;k<=3;k++)detail(k*w*.08,1.62,.17,.045,3.25,.04,0x515e5c)
+        }
+        for(const y of sand?[2.25,5.75]:[5.75]){
+          detail(0,y,.07,w*.69,1.38,.15,0x394449)
+          detail(0,y-.76,.13,w*.73,.18,.3,cream)
+          for(let k=-5;k<=5;k++)detail(k*w*.06,y,.19,.075,1.45,.09,0xd7ccb9)
+        }
+        continue
+      }
+      const shops=start===5090||start===5047||start===5121
+      const corner=start===2295||start===2273
+      const brick=start===2303||start===2460
+      const floors=shops?3:brick?2:n%3===0?2:1,h=3.45+3*floors
       if(d>2348&&d<2400&&s<0){
         part(0,1.1,-3.6,w+.12,3,.42,0xd4b68f)
         part(0,1.5,-3.3,w,.38,.16,0x2a5942)
@@ -46,25 +77,37 @@ function streetHouses(kit){
         kit.add(new T.DodecahedronGeometry(2.4),0x518537,tree.x,tree.y,tree.z)
         continue
       }
-      if(d>2115&&d<2160&&s>0){
-        part(0,1.25,-.2,w+.08,4.6,.45,0xf0e9d8)
-        part(0,3.8,-.2,w+.08,1.2,.45,0xbda991)
-        for(const x of [-w/4,w/4]){
-          part(x,2,.05,1.7,1.55,.09,0x596168)
-          part(x,1.18,.1,1.9,.13,.3,cream)
-          for(let k=-3;k<=3;k++)part(x+k*.25,2,.14,.065,1.6,.08,0x242830)
-        }
-        continue
-      }
-      const color=d>2295&&d<2340&&s<0?0xf3a58f:
+      const color=corner?0xffe6bb:brick?0xc47752:shops?0xe0a47d:
+        start===2192?0xf0c277:start===2041&&s>0?0xd4ac84:
         d>1495&&d<2040?[0xf6d8b7,0xb85e50,0xe29b74,0xa74740,0xdebe79,0xfff0d7,0xc18a6c][n%7]:plaster[n%7]
       const trim=n%5?cream:blue,iron=0x343940
       part(0,h/2-1,-5,w+.04,h+2,10,color)
       part(0,h,-5,w+.12,.29,10.6,n%3?trim:tile)
-      detail(0,.29,.02,w,.94,.06,0x998477)
-      detail(-w*.26,1.29,.06,Math.min(1.7,w*.34),2.72,.09,n%2?0x683e2e:0x274745)
-      detail(w*.19,1.26,.06,w*.47,2.66,.08,n%3?0x83796f:0x565960)
-      detail(w*.19,2.67,.09,w*.5,.17,.16,trim)
+      if(shops||start===2303){
+        detail(0,1.42,.05,w-.4,3.14,.12,0x324855)
+        for(const k of [-1,0,1])detail(k*(w-.5)/2,1.49,.18,.23,3.28,.25,cream)
+        const canopy=start===2303?blue:i%2?0xc24432:0xf6e6c6
+        detail(0,3.06,.46,w,.18,1,canopy)
+        detail(0,2.89,.94,w,.39,.09,canopy)
+        if(start===2303&&i===1){
+          part(0,3.64,1,.22,1.04,2,cream)
+          part(0,3.64,1,.26,.81,1.76,blue)
+        }
+      }else{
+        detail(0,.29,.02,w,.94,.06,0x998477)
+        detail(-w*.26,1.29,.06,Math.min(1.7,w*.34),2.72,.09,n%2?0x683e2e:0x274745)
+        detail(w*.19,1.26,.06,w*.47,2.66,.08,n%3?0x83796f:0x565960)
+        detail(w*.19,2.67,.09,w*.5,.17,.16,trim)
+      }
+      if(start===2041&&s>0){
+        for(let k=-5;k<=5;k++)detail(k*w/12,1.45,.15,.035,3,.04,0x94684c)
+        for(let k=1;k<=5;k++)detail(0,.53*k,.15,w,.035,.04,0x94684c)
+      }
+      if(corner||brick||shops){
+        detail(0,3.36,.34,w,.19,.81,cream)
+        detail(0,4.16,.71,w,.1,.09,iron)
+        for(let k=-4;k<=4;k++)detail(k*w/9,3.76,.71,.06,.8,.07,iron)
+      }
       if(d<2040&&n%3!==1){
         // Long, shallow iron balconies and slatted garage shutters on Guzmán.
         detail(0,3.45,.42,w*.91,.2,.91,color)
@@ -77,7 +120,7 @@ function streetHouses(kit){
         const x=w*((k+.5)/bays-.5),y=4.75+3*j
         detail(x,y,.06,1.48,1.94,.09,trim)
         detail(x,y,.13,1.24,1.75,.08,(n+k+j)%4?0x344452:0xc2aa8c)
-        if(d<2040||j||k!==Math.floor(bays/2)||w<4||n%3===1)continue
+        if(corner||brick||shops||d<2040||j||k!==Math.floor(bays/2)||w<4||n%3===1)continue
         detail(x,3.55,.31,2.25,.18,.72,cream)
         detail(x,4.36,.63,2.25,.08,.08,iron)
         for(const t of [-1,0,1])detail(x+t,3.98,.63,.07,.8,.07,iron)
@@ -206,8 +249,18 @@ function crossStreets(kit,terrain){
     const q=pos(86,0,0)
     if(!kit.clear(q,32)||obstructs(kit.axes,q,yaw-PI/2,49,14))continue
     const back=frontage(kit,q,yaw-PI/2)
-    back.part(0,5,0,49,20,14,0xd4a582)
-    for(const y of [2,5,8,11,14])back.detail(0,y,7.1,47,1.6,.24,0x43556a)
+    // Vary the skyline seen straight ahead through the turn.
+    for(const k of [-1,0,1]){
+      const x=k*16,levels=2+(d+k)%3+(d===5102?1:0),h=levels*3.1+.6
+      const color=[0xe8c384,0xe3aa93,0xffeed3,0xbc7752][(d+k)%4]
+      back.part(x,(h-5)/2,0,16,h+5,14,color)
+      back.detail(x,h,0,16.3,.33,14.4,tile)
+      for(let j=0;j<levels;j++){
+        const y=1.53+3.1*j
+        for(const lane of [-5,0,5])back.detail(x+lane,y,7.09,j?2.1:3.75,j?1.92:2.91,.24,0x394550)
+        if(j)back.detail(x,y-1.08,7.3,14,.22,.85,cream)
+      }
+    }
   }
 }
 
@@ -477,7 +530,11 @@ function centre(kit){
     const {part,detail}=frontage(kit,p,yaw)
     const h=4+3.1*floors,trim=i%3?0xffefd9:0xe5d1b3
     const awning=[teal,0xab3437,0x244878,0xc67928][i%4]
-    part(0,h/2-2,0,w,h+4,13,stucco[i%6])
+    part(0,h/2-2,0,w,h+4,13,d===4820?0xfff8eb:stucco[i%6])
+    if(d===4820){
+      part(0,8.48,6.54,5.6,9,.16,0xa9513d)
+      for(const x of [-3,3])part(x,8.48,6.66,.35,9,.37,cream)
+    }
     part(0,h,0,w+.34,.42,13.65,trim)
     part(0,h+.39,0,w,.4,13,tile)
     if(i%2)part(w*.2,h+1.38,-1,w*.38,2.1,6,cream)
@@ -834,11 +891,49 @@ function neighbourhoods(kit){
       tree(d+5,15,2.5)
     }
   }
+  // Paired houses on the return from the hairpin, with a continuous
+  // tiled ridge and small gated front gardens.
+  for(let d=1044;d<=1116;d+=12){
+    const a=at(d),p=point(a,-20)
+    if(!clear(p,18)||kit.inStreet(p,9))continue
+    const {part,detail}=frontage(kit,p,a.h+PI)
+    part(0,1.35,0,12.1,10,9,0xf5dfb9)
+    for(const k of [-1,1]){
+      const q=point(a,-20+k*2.35,7.04)
+      kit.box(q.x,q.y,q.z,12.6,.41,5.25,tile,0,a.h,k*.31)
+      detail(k*3,4.65,4.54,2.4,2.28,.17,0x51483e)
+      detail(k*3,4,5.14,3.8,.15,.13,iron)
+      detail(k*3,3.54,4.86,4,.22,.85,cream)
+      part(k*3,1.27,4.57,3.65,2.7,.18,0x554036)
+    }
+    part(0,.15,7,12,2.1,.38,white)
+    part(0,1.07,7.24,5.25,2.13,.14,iron)
+    for(const x of [-4,4])part(x,1.6,7,2.5,1.1,.46,0x935e42)
+  }
+  // Plaça del Circ garden and the cut-back corner on Segorbe.
+  for(const [d,l] of [[2224,15],[2246,15],[2479,-16],[2508,13],[4787,-14],[5080,-13]]){
+    const p=point(at(d),l)
+    if(!clear(p,12)||kit.inStreet(p,2))continue
+    if(d===2246||d===4787){
+      block(d,l,3.5,.57,9,.57,0x906242)
+      for(let j=0;j<9;j++){
+        const a=j*2*PI/9
+        add(new T.ConeGeometry(.92,6.1,4),j%2?0x3f782e:0x669436,
+          p.x-2.25*cos(a),p.y+8.1+.4*sin(j),p.z+2.25*sin(a),1.37,a)
+      }
+    }else tree(d,l,2.5)
+    block(d,l,.33,4.2,1.04,2.4,0x687d2d)
+  }
   // Garden on Blasco Ibáñez between the two rows of houses.
   for(let d=2206;d<2258;d+=4){
     if(kit.inStreet(point(at(d+2),12.6),2)||opening(d+2,1,12.6,1))continue
-    wall(d,4,12.6,1.8,6,.58,white)
-    if(d%16===4){
+    if(d<2234)wall(d,4,12.6,1.8,6,.58,white)
+    else{
+      wall(d,4,12.6,.15,1.36,.62,0xd6ac84)
+      wall(d,4,12.6,1.22,.12,.15,iron)
+      block(d,12.6,.97,.12,.67,.12,iron)
+    }
+    if(d%16===4&&d<2234){
       const p=point(at(d),17)
       if(clear(p,14))add(new T.ConeGeometry(1.65,11,7),0x255e3e,p.x,p.y+5,p.z)
     }
@@ -900,9 +995,42 @@ function neighbourhoods(kit){
       block(d+x,-24,1,1.5,2,.85,teal)
     }
   }
-  block(3892,26,4,36,13,18,0xb6c1c1)
-  for(let i=0;i<7;i++)block(3892,16.75,6+i*.7,36,.24,.62,0x626e76)
-  sign(3892,16.1,4.45,14,1.8,"BIBLIOTECA","#00785c",-PI/2)
+  // Brick flats and white wraparound balconies behind the service station.
+  const flats=point(at(3868),-51)
+  if(clear(flats,26)&&!obstructs(kit.axes,flats,at(3868).h,24,17)){
+    const face=frontage(kit,flats,at(3868).h+PI)
+    face.part(0,6,0,24,24,17,0xc7805e)
+    for(let i=0;i<5;i++){
+      const y=3.45+i*3.1
+      face.detail(0,y,8.52,21,1.9,.18,0x485561)
+      face.detail(-12.03,y,0,.18,1.9,14,0x485561)
+      face.detail(0,y-.92,0,25.9,.38,18.9,cream)
+      for(const x of [-7,0,7])face.detail(x,y,8.71,.56,2.4,.28,white)
+    }
+  }
+  // The library wraps around the junction. Its corrugated upper storey
+  // projects beyond the pale plinth and steps up towards the corner.
+  const library=frontage(kit,point(at(3870),28),at(3870).h)
+  library.part(0,.65,0,46,9.7,20,0xf4eee6)
+  library.part(0,8.05,0,48,5.3,22,0x939da2)
+  for(let j=0;j<10;j++){
+    library.detail(0,5.66+j*.53,11.08,48,.19,.24,0xc3cace)
+    library.detail(24.07,5.66+j*.53,0,.24,.19,22,0xc3cace)
+  }
+  for(const x of [-16,-8,0,8,16]){
+    library.part(x,3.15,10.06,5.4,1.05,.2,0x344953)
+    library.detail(x+4,2.7,10.06,.1,5.4,.11,0xaaa79c)
+  }
+  for(const k of [-1,1])library.part(12+k*6,11.69,0,12.8,.34,22,0xa6b1b8,-k*.18)
+  library.part(12,10.98,0,14,1.04,21.8,0x929ca6)
+  sign(3870,16.58,4.46,15,1.5,"BIBLIOTECA","#00785c",-PI/2)
+  // Low planted island with upright stones at the Andalucía roundabout.
+  const island=point(at(3810),-19)
+  if(clear(island,16)&&!kit.inStreet(island,4)){
+    add(new T.CylinderGeometry(6,6.3,1.45,12),0x6d913b,island.x,island.y-.36,island.z)
+    for(const k of [-1,1])add(new T.IcosahedronGeometry(1,0).scale(1.48,3.4+k,1.4),
+      k<0?0xc0a480:0xd9bf9f,island.x+k*1.7,island.y+2,island.z,0,0,k*.16)
+  }
   for(const s of [-1,1]){
     if(s<0)for(let d=4702;d<4792;d+=26)tree(d,-14.5,2.4)
     for(let d=3912;d<4692;d+=16)tree(d,12.5*s,2.25)
@@ -932,9 +1060,13 @@ function neighbourhoods(kit){
   block(4756,14.9,1.4,8,3.6,.12,0x759798)
   block(4756,14,.62,6,.2,.65,tile)
   for(const x of [-3.8,3.8])block(4756+x,13.3,1.3,.16,3.6,.16,iron)
+  // Shallow shop signs under the balconies at the end of Jaume I.
+  sign(5066,9.3,2.56,6.6,.77,"SUPERMERCAT","#267344",-PI/2)
+  sign(5059,-9.6,2.51,5.25,.78,"FORN","#943c29",PI/2)
   // Short zebra markings follow the local grade at each crossing.
-  for(const d of [364,556,830,1590,2035,2375,2452,2664,3110,3767,4150,4552,4740,4940,5070]){
+  for(const d of [364,556,830,1590,2035,2277,2375,2452,2503,2664,3110,3767,4150,4552,4740,4940,5070,5119]){
     const a=at(d),tilt=-Math.atan((at(d+1).y-at(d-1).y)/2)
+    if(d===2503)light(point(a,0,.025),4.6,.014,13.8,a.h,0xb63c37,tilt)
     for(let i=-6;i<=6;i++)light(point(a,i,.047),2.6,.025,.49,a.h,0xe3e1d9,tilt)
   }
 }
