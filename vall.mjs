@@ -217,6 +217,14 @@ function crossStreets(kit,terrain){
     const p=new T.Vector3(east,kit.at(d).y,south)
     const yaw=Math.atan2(south-sz,ex-east)
     const {part,pos}=frontage(kit,p,yaw)
+    if(d===2472&&v<0){
+      const tree=pos(0,0,-1.7)
+      kit.add(new T.CylinderGeometry(3.35,3.55,.46,16),0xe5d6ba,p.x,p.y,p.z)
+      kit.add(new T.CylinderGeometry(3.12,3.12,.1,16),0xba986a,p.x,p.y+.24,p.z)
+      part(0,1.52,-1.7,.42,2.7,.42,0x684833)
+      kit.add(new T.DodecahedronGeometry(1.7),0x526d28,tree.x,tree.y+3.05,tree.z)
+      for(const s of [-1,1])kit.add(new T.IcosahedronGeometry(.86),0x738337,p.x+s*1.7,p.y+.7,p.z)
+    }
     for(let i=12;i<=72;i+=12)terrain.push(pos(i,0,0))
     // Origins use the true junction, sometimes beyond the rounded corner.
     const [first,last]=streetSpan(kit.path,pos(-32,0,0),yaw,7.05,106)
@@ -975,6 +983,12 @@ function neighbourhoods(kit){
   // Short zebra markings follow the local grade at each crossing.
   for(const d of [364,556,830,1590,2035,2277,2375,2452,2503,2664,3110,3767,4150,4552,4740,4940,5070,5119]){
     const a=at(d),tilt=-Math.atan((at(d+1).y-at(d-1).y)/2)
+    if(d===2452){
+      light(point(a,0,.03),2.4,.015,13.4,a.h,0xb64c49,tilt)
+      for(const offset of [-1.46,1.46])for(let i=-6;i<=6;i++)
+        light(point(at(d+offset),i,.048),.52,.02,.49,a.h,0xe3e1d9,tilt)
+      continue
+    }
     if(d===2503)light(point(a,0,.025),4.6,.014,13.8,a.h,0xb63c37,tilt)
     for(let i=-6;i<=6;i++)light(point(a,i,.047),2.6,.025,.49,a.h,0xe3e1d9,tilt)
   }

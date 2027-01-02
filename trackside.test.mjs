@@ -44,7 +44,8 @@ if(id===44){
   // Check low side roads and pavements as well as building corners.
   const surfaces=new Set([0x535363,0xd4b69d,0xc3b2a1])
   const axes=streetAxes(at)
-  assert.equal(axes.filter(a=>a.major).length,12)
+  assert.equal(axes.filter(a=>a.major).length,13)
+  assert.equal(axes.filter(a=>a.major&&a.d===2472).length,2)
   assert.equal(axes.filter(a=>!a.major).length,57)
   const sightlines=[]
   for(const a of axes)for(let i=12;i<=60;i+=2){

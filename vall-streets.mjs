@@ -87,7 +87,7 @@ export const blocks=[
   [2408,2451,1,2750,713,2739,670],
   // Corner of Xacó and Carretera de Segorbe
   [2430,2474,-1,2725,690,2716,658],
-  [2460,2528,-1,2710,622,2776,603],
+  [2460,2528,-1,2725,618,2776,603],
   [2498,2528,1,2760,642,2786,634],
   // Jaume I meets Sud-oest
   [5047,5120,-1,2750,1410,2738,1485],
@@ -107,6 +107,7 @@ export const continuations=[
   [2292,2772,821,65,-19], // Straight on along Blasco Ibáñez
   [2292,2772,821,16,59],   // Xacó, south
   [2472,2723,645,-41,13],  // Segorbe, west
+  [2472,2723,645,-17,-62], // Xacó continues north across the roundabout
   [3820,3796,1255,42,55], // Far side of the Andalucía junction
   [3820,3796,1255,63,5],  // Cor de Jesús, east
   [5102,2728,1476,50,10], // Opposite arm of Sud-oest
